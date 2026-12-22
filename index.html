@@ -132,6 +132,7 @@
   #toast div { background:rgba(2,12,16,.9); border:1px solid rgba(255,255,255,.25); padding:5px 14px; font-size:13px; font-weight:800; max-width:90%; clip-path:var(--ch); }
   #toast div.bad { border-color:var(--danger); color:#ffb3b3; } #toast div.big { font-size:18px; color:var(--accent); border-color:var(--accent); }
   canvas#fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  @supports (height:1svh) { :root { --cw:clamp(60px,min(15.6vw,12svh),100px); --hw:clamp(70px,min(19vw,14svh),116px); } .full { --cw:min(72vw,300px,46svh); } }
 </style>
 </head>
 <body>
@@ -629,6 +630,15 @@
     deviceInfo: () => 'screen ' + screen.width + 'x' + screen.height + '\nviewport ' + innerWidth + 'x' + innerHeight + '\ndpr ' + devicePixelRatio + '\nsafe-area top ' + getComputedStyle(document.documentElement).getPropertyValue('padding-top'),
     onOpen: () => setPause('menu', true), onClose: () => setPause('menu', false)
   });
+  // iOS Safari: block double-tap and pinch zoom (user-scalable=no is ignored); a fast second tap still counts as a click
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', ev => {
+    const now = Date.now();
+    if (now - lastTouchEnd < 400) { ev.preventDefault(); const b = ev.target.closest && ev.target.closest('button,[data-u],[data-h]'); if (b && !b.disabled) b.click(); }
+    lastTouchEnd = now;
+  }, { passive: false });
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, ev => ev.preventDefault());
+  document.addEventListener('dblclick', ev => ev.preventDefault());
   document.getElementById('gear').onclick = () => { if (rep) return; GameUI.open('main'); };
   GameUI.open('main');
   GameUI.raf(frame);

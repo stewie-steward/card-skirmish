@@ -615,7 +615,7 @@
     const pre = /^([A-Z]{2,3})(\d+)\./.exec(code);
     if (!pre) return { err: 'Not a replay code.' };
     if (pre[1] !== 'SK') {
-      const sib = { CS: ['conquering-settlers', 'Conquering Settlers'], ST: ['col-strat', 'Col Strat'], SC: ['storm-castle', 'Storm Castle'] }[pre[1]];
+      const sib = { CS: ['conquering-settlers', 'Conquering Settlers'], ST: ['col-strat', 'Col Strat'], SC: ['castle-storm', 'Castle Storm'], CU: ['cultivation-secrets', 'Cultivation Secrets'] }[pre[1]];
       return sib ? { err: 'This is a ' + sib[1] + ' code. Open it in that game.', href: '../' + sib[0] + '/', hrefText: 'Open ' + sib[1] } : { err: 'Unknown replay code.' };
     }
     if (pre[0] !== CODE + '.') return { err: 'This code is from an older rules version (' + pre[1] + pre[2] + '); it cannot be replayed with ' + VERSION + '.' };

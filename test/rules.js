@@ -243,7 +243,8 @@ for (const f of ['SE', 'CD']) {
   }
   eq('foreign code names its game', S.decodeReplayWhy('CS8.abc.def').href, '../conquering-settlers/');
   eq('col strat code', S.decodeReplayWhy('ST2.abc.def').href, '../col-strat/');
-  eq('storm castle code', S.decodeReplayWhy('SC6.abc.def').href, '../storm-castle/');
+  eq('castle storm code', S.decodeReplayWhy('SC6.abc.def').href, '../castle-storm/');
+  eq('cultivation secrets code', S.decodeReplayWhy('CU1.abc.def').href, '../cultivation-secrets/');
   t('older rules version named', /older rules/.test(S.decodeReplayWhy('SK0.1.SECD.-n.r.x.0.').err));
 }
 
