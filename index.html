@@ -19,10 +19,16 @@
   #app { position:fixed; inset:0; display:flex; flex-direction:column; max-width:640px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 6px) 6px calc(env(safe-area-inset-bottom) + 4px); gap:4px; }
   button { font:inherit; color:inherit; cursor:pointer; }
   /* HUD */
-  #hud { display:grid; grid-template-columns:40px 1fr auto 40px; gap:6px; align-items:center; min-height:44px; }
+  #hud { display:grid; grid-template-columns:40px 1fr 40px; gap:6px; align-items:center; min-height:44px; }
   .ib { width:40px; height:40px; background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.04)),var(--gu-bg1,#06222a); border:0; box-shadow:inset 0 0 0 1.5px var(--line); clip-path:var(--ch); color:var(--text); font-size:18px; padding:0; font-weight:800; }
-  #oppInfo,#turnInfo { font-size:12px; color:var(--muted); line-height:1.25; }
-  #oppInfo b,#turnInfo b { color:var(--text); font-size:13px; }
+  #oppInfo { font-size:12px; color:var(--muted); line-height:1.25; display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; flex:none; }
+  #oppInfo b { color:var(--text); font-size:13px; overflow:hidden; text-overflow:ellipsis; }
+  #oppInfo .life { font-size:18px; padding:0 6px; }
+  #turnInfo { text-align:center; font-size:13px; line-height:1.2; }
+  #turnInfo b { font-size:14px; }
+  .steps { display:flex; justify-content:center; gap:4px; margin-top:3px; }
+  .steps i { font-style:normal; font-size:10px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; padding:1px 7px; border-radius:2px; color:var(--muted); box-shadow:inset 0 0 0 1px rgba(var(--gu-line-rgb,47,208,224),.3); opacity:.55; }
+  .steps i.on { color:var(--ok); box-shadow:inset 0 0 0 1px var(--ok); opacity:1; }
   .life { display:inline-flex; align-items:center; gap:4px; font-weight:900; font-size:20px; color:#ffb3b3; padding:2px 8px; border-radius:2px; transition:background .3s; }
   .life.flash { background:rgba(255,80,80,.5); }
   .life.tg { outline:2px solid var(--gold); animation:pulse 1s infinite; cursor:pointer; }
@@ -30,19 +36,25 @@
   #turnInfo { text-align:right; }
   /* table */
   #field { flex:1; min-height:0; display:flex; flex-direction:column; gap:3px; }
+  .zone.drop { outline:2px dashed var(--gold); outline-offset:-2px; }
   .zone { display:flex; flex-direction:column; gap:3px; min-height:0; }
-  .lands { display:flex; gap:3px; align-items:center; min-height:22px; overflow-x:auto; scrollbar-width:none; }
-  .lands .lb { width:20px; height:20px; flex:none; transition:opacity .2s,filter .2s; }
-  .lands .lb.ex { opacity:.28; filter:grayscale(.7); }
-  .lands .cnt { font-size:11px; color:var(--muted); margin-left:4px; white-space:nowrap; }
+  .lands { display:flex; gap:3px; align-items:center; min-height:40px; flex:none; padding:0 2px; overflow-x:auto; scrollbar-width:none; }
+  .ld { position:relative; width:26px; height:36px; flex:none; border-radius:4px; padding:2px; background:var(--SE); box-shadow:0 1px 3px rgba(0,0,0,.6); transition:transform .2s,filter .2s,margin .2s; }
+  .ld.f-CD { background:var(--CD); }
+  .ld .li { display:block; width:100%; height:100%; overflow:hidden; border-radius:2px; }
+  .ld .li svg,.ld .li img { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
+  .ld .ls { position:absolute; left:50%; bottom:1px; width:15px; height:15px; margin-left:-7.5px; }
+  .ld .ls svg { width:100%; height:100%; display:block; }
+  .ld.ex { transform:rotate(90deg); margin:0 5px; filter:grayscale(.6) brightness(.65); }
+  .lands .cnt { font-size:11px; color:var(--muted); margin-left:auto; padding-left:4px; white-space:nowrap; text-align:right; line-height:1.2; }
   .row { display:flex; gap:5px; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:3px 2px; min-height:calc(var(--cw)*1.38 + 8px); align-items:center; -webkit-overflow-scrolling:touch; touch-action:pan-x; background:rgba(var(--gu-line-rgb,47,208,224),.05); box-shadow:inset 0 0 0 1px rgba(var(--gu-line-rgb,47,208,224),.22); clip-path:var(--ch); }
   .row.opp { background:rgba(255,106,106,.05); box-shadow:inset 0 0 0 1px rgba(255,106,106,.22); }
   .row .empty { color:var(--muted); font-size:12px; margin:auto; opacity:.7; }
-  #mid { flex:none; min-height:50px; padding:2px 4px; display:flex; flex-direction:column; justify-content:center; gap:2px; }
+  #mid { flex:1; min-height:20px; padding:2px 4px; display:flex; flex-direction:column; justify-content:center; gap:2px; }
   #status { font-weight:800; font-size:13px; color:var(--accent); }
   #status.bad { color:var(--danger); }
-  #logline { font-size:11px; color:var(--muted); height:28px; overflow:hidden; }
-  #logline div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #logline { flex:none; font-size:11px; color:var(--muted); height:30px; overflow:hidden; border:0; background:rgba(0,0,0,.25); text-align:left; padding:1px 6px; }
+  #logline div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:14px; }
   /* cards */
   .card { --fc:var(--SE); position:relative; width:var(--cw); height:calc(var(--cw)*1.38); border-radius:7px; background:var(--fc); padding:3px; flex:none; display:flex; flex-direction:column; gap:2px; color:#111; box-shadow:0 1px 4px rgba(0,0,0,.6); transition:transform .12s,filter .2s,opacity .2s,box-shadow .12s; touch-action:manipulation; }
   .card.f-CD { --fc:var(--CD); }
@@ -69,13 +81,20 @@
   .card.atk { filter:none !important; box-shadow:0 0 0 3px var(--danger),0 0 12px rgba(255,106,106,.7); }
   .card.cur { transform:translateY(-6px); }
   .card .pair { position:absolute; top:20px; left:2px; width:18px; height:18px; border-radius:50%; background:var(--gold); color:#111; font-weight:900; font-size:11px; line-height:18px; text-align:center; box-shadow:0 0 0 2px #000; z-index:2; }
-  .card .snipeBtn { position:absolute; left:3px; top:22px; background:#6a2a8a; color:#fff; border:0; font-weight:900; font-size:10px; padding:1px 5px; border-radius:3px; z-index:2; }
-  .card .snipeBtn.off { display:none; }
+  .slot { display:flex; flex-direction:column; gap:3px; flex:none; align-items:stretch; }
+  .actBtn { height:22px; border:0; border-radius:4px; background:#6a2a8a; color:#fff; font-weight:900; font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:0; touch-action:pan-x; animation:glow 1.2s infinite; }
+  .actSpace { height:22px; }
+  #meRow .kw i.snp { display:none; }
+  @keyframes glow { 0%,100% { box-shadow:0 0 0 1px #d7a6f5,0 0 3px #b466e8; } 50% { box-shadow:0 0 0 2px #e9c8ff,0 0 12px #c77dff; } }
+  .ghost { position:fixed; z-index:9; pointer-events:none; opacity:.92; transform:rotate(-3deg) scale(1.05); margin:0; }
+  .ghost.aim { width:44px; height:44px; border-radius:50%; border:3px solid #e9c8ff; box-shadow:0 0 12px #c77dff; background:rgba(106,42,138,.6); }
+  .over { box-shadow:0 0 0 4px var(--gold),0 0 18px var(--gold) !important; }
   @keyframes pulse { 50% { filter:brightness(1.35); } }
   .die { animation:die .5s forwards; }
   @keyframes die { to { opacity:0; transform:scale(.6); } }
   /* hand and bar */
   #handwrap { flex:none; }
+  #hand.fit,.row.fit { touch-action:none; }
   #hand { display:flex; gap:5px; overflow-x:auto; overflow-y:hidden; padding:8px 4px 3px; scrollbar-width:none; min-height:calc(var(--hw)*1.38 + 14px); touch-action:pan-x; align-items:flex-end; -webkit-overflow-scrolling:touch; }
   #hand .none { color:var(--muted); margin:auto; font-size:12px; }
   #bar { display:flex; gap:6px; align-items:center; min-height:46px; flex:none; }
@@ -85,6 +104,10 @@
   .btn.ok { box-shadow:inset 0 0 0 1.5px var(--ok),inset 0 0 14px rgba(125,255,207,.35); color:var(--ok); }
   .btn.bad { box-shadow:inset 0 0 0 1.5px var(--danger),inset 0 0 12px rgba(255,106,106,.3); color:var(--danger); }
   .btn:disabled { filter:grayscale(1); opacity:.45; cursor:default; }
+  .btn.glow { color:#062016; background:var(--ok); animation:endglow 1.1s infinite; }
+  @keyframes endglow { 0%,100% { filter:drop-shadow(0 0 2px var(--ok)); } 50% { filter:drop-shadow(0 0 10px var(--ok)) brightness(1.15); } }
+  #bar .end { margin-left:auto; flex:none; min-width:104px; }
+  #bar .btn { padding:0 10px; min-width:44px; }
   /* overlays */
   .ov { position:fixed; inset:0; z-index:8; display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; background:rgba(var(--gu-bg2-rgb,2,12,16),.88); padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px); overflow-y:auto; }
   .ov.on { display:flex; }
@@ -134,6 +157,20 @@
   #toast div.bad { border-color:var(--danger); color:#ffb3b3; } #toast div.big { font-size:18px; color:var(--accent); border-color:var(--accent); }
   canvas#fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
   @supports (height:1svh) { :root { --cw:clamp(60px,min(15.6vw,12svh),100px); --hw:clamp(70px,min(19vw,14svh),116px); } .full { --cw:min(72vw,300px,46svh); } }
+  /* short screens (small phones with browser bars) */
+  @media (max-height:620px) {
+    :root { --cw:clamp(46px,min(14vw,9.4vh),72px); --hw:clamp(56px,min(17vw,11.5vh),84px); }
+    #app { gap:2px; }
+    #hud { min-height:36px; } .ib { width:36px; height:36px; }
+    #logline { height:15px; } #logline div + div { display:none; }
+    .lands { min-height:30px; } .ld { width:20px; height:27px; } .ld.ex { margin:0 4px; }
+    #mid { min-height:16px; } #status { font-size:11px; }
+    .row { min-height:calc(var(--cw)*1.38 + 6px); padding:2px; }
+    #meRow { min-height:calc(var(--cw)*1.38 + 25px); }
+    .actBtn,.actSpace { height:18px; } .actBtn { font-size:10px; } .slot { gap:2px; }
+    #hand { padding:6px 4px 2px; min-height:calc(var(--hw)*1.38 + 10px); }
+    #bar { min-height:40px; } .btn { min-height:38px; }
+  }
 </style>
 </head>
 <body>
@@ -142,14 +179,15 @@
   <div id="rtag">REPLAY</div>
   <div id="hud">
     <button class="ib" id="gear" aria-label="Menu">&#9776;</button>
-    <div id="oppInfo"></div>
     <div id="turnInfo"></div>
     <button class="ib" id="helpBtn" aria-label="How to play">?</button>
   </div>
+  <button id="logline" aria-label="Open log"></button>
+  <div id="oppInfo"></div>
   <div id="field">
-    <div class="zone"><div class="lands" id="oppLands"></div><div class="row opp" id="oppRow"></div></div>
-    <div id="mid"><div id="status"></div><div id="logline"></div></div>
-    <div class="zone"><div class="row" id="meRow"></div><div class="lands" id="meLands"></div></div>
+    <div class="zone" id="oppZone"><div class="lands" id="oppLands"></div><div class="row opp" id="oppRow"></div></div>
+    <div id="mid"><div id="status"></div></div>
+    <div class="zone" id="meZone"><div class="row" id="meRow"></div><div class="lands" id="meLands"></div></div>
   </div>
   <div id="bar"></div>
   <div id="rbar"><button class="btn" id="rPlay">&#10074;&#10074;</button><button class="btn sp on" data-s="1">1x</button><button class="btn sp" data-s="2">2x</button><button class="btn sp" data-s="4">4x</button><button class="btn sp" data-s="8">8x</button><span class="tmr" id="rTime"></span><button class="btn bad" id="rExit">Exit</button></div>
@@ -243,13 +281,19 @@
     if (!g) { $('hand').innerHTML = ''; $('meRow').innerHTML = ''; $('oppRow').innerHTML = ''; return; }
     const you = g.p[me], foe = g.p[1 - me], myTurn = humanActs() && g.phase === 'main', blocking = humanActs() && g.phase === 'block';
     const inMode = !!UI.mode;
-    // hud
+    // top bar: whose turn and what is still possible
+    const open = options(), mine = g.cur === me;
+    const turnTxt = g.over ? 'Game over' : g.phase === 'mull' ? 'Mulligan' : (mine ? 'Your turn' : 'Opponent\u2019s turn');
+    const step = (label, on) => `<i class="${on ? 'on' : ''}">${label}</i>`;
+    $('turnInfo').innerHTML = `<b>${turnTxt}</b> &middot; turn ${Math.max(1, g.ts[0] + g.ts[1])}<div class="steps">${step('Land', open.land)}${step('Play', open.play)}${step('Attack', open.attack)}</div>`;
     const aiName = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[g.ai[1 - me]] || '';
-    $('oppInfo').innerHTML = `<b>Opponent (${aiName}) - ${S.FACTIONS[foe.f]}</b><br><span class="life ${inMode && UI.mode.face ? 'tg' : ''}" id="oppLife" ${inMode && UI.mode.face ? 'data-face="1"' : ''}>&#9829; ${Math.max(0, foe.life)}</span> <small>hand ${foe.hand.length} &middot; deck ${foe.deck.length}</small>`;
-    const turnTxt = g.over ? 'Game over' : g.phase === 'mull' ? 'Mulligan' : (g.cur === me ? 'Your turn' : 'Opponent’s turn');
-    $('turnInfo').innerHTML = `<b>${turnTxt}</b><br>turn ${Math.max(1, g.ts[0] + g.ts[1])}`;
+    $('oppInfo').innerHTML = `<span class="life ${inMode && UI.mode.face ? 'tg' : ''}" id="oppLife" ${inMode && UI.mode.face ? 'data-face="1"' : ''}>&#9829; ${Math.max(0, foe.life)}</span><b>${S.FACTIONS[foe.f]}</b><span>${aiName} &middot; hand ${foe.hand.length} &middot; deck ${foe.deck.length}</span>`;
     // lands
-    const landRow = (p, mine) => { let s = ''; for (const l of p.lands) s += `<span class="lb ${l.ready ? '' : 'ex'}">${Art.symbol(p.f, 20)}</span>`; const rdy = p.lands.filter(l => l.ready).length; return s + `<span class="cnt">${mine ? '<span class="life" id="myLife" style="font-size:16px;padding:0 6px">&#9829; ' + Math.max(0, p.life) + '</span> ' : ''}supply ${rdy}/${p.lands.length}${mine && g.cur === me && !g.landPlayed && g.phase === 'main' ? ' &middot; land to play' : ''}${mine ? ' &middot; deck ' + p.deck.length : ''}</span>`; };
+    const landRow = (p, mine) => {
+      const cards = p.lands.map(l => `<span class="ld f-${p.f} ${l.ready ? '' : 'ex'}"><span class="li">${Art.art(l.c)}</span><span class="ls">${Art.symbol(p.f, 15)}</span></span>`).join('');
+      const rdy = p.lands.filter(l => l.ready).length;
+      return cards + `<span class="cnt">${mine ? '<span class="life" id="myLife" style="font-size:16px;padding:0 4px">&#9829; ' + Math.max(0, p.life) + '</span><br>' : ''}supply ${rdy}/${p.lands.length}${mine ? ' &middot; deck ' + p.deck.length : ''}</span>`;
+    };
     $('oppLands').innerHTML = landRow(foe, false); $('meLands').innerHTML = landRow(you, true);
     // units
     const combatIds = g.combat ? g.combat.ids : [];
@@ -264,8 +308,10 @@
       if (blocking && UI.blk.cur === u.u) cls += ' cur';
       let extra = '';
       if (pairOf[u.u] != null) extra += `<div class="pair">${'ABCDEFGH'[pairOf[u.u]]}</div>`;
-      if (myTurn && mine && S.has(c, 'snipe') && u.ready && !u.sick && !inMode) extra += `<button class="snipeBtn" data-snipe="${u.u}">Snipe</button>`;
-      return cardHTML(u.c, cls, `data-u="${u.u}"`, u).replace(/<\/div>$/, extra + '</div>');
+      const html = cardHTML(u.c, cls, `data-u="${u.u}"`, u).replace(/<\/div>$/, extra + '</div>');
+      if (!mine) return html;
+      const act = myTurn && !inMode && canSnipe(u) ? `<button class="actBtn" data-snipe="${u.u}">Snipe</button>` : '<span class="actSpace"></span>';
+      return `<div class="slot">${html}${act}</div>`;
     };
     const row = (el, units, mine) => { el.innerHTML = units.length ? units.map(u => unitHTML(u, mine)).join('') : '<span class="empty">no units</span>'; };
     row($('oppRow'), foe.units, false); row($('meRow'), you.units, true);
@@ -279,11 +325,23 @@
     $('hand').innerHTML = hs || '<span class="none">no cards in hand</span>';
     // status and bar
     renderBar(myTurn, blocking);
-    $('logline').innerHTML = UI.log.slice(-2).map(l => `<div>${esc(l.t)}</div>`).join('');
+    $('logline').innerHTML = UI.log.slice(-2).map(l => `<div>${esc(l.t)}</div>`).join('') || '<div>Log</div>';
+    for (const id of ['hand', 'meRow']) { const el = $(id); el.classList.toggle('fit', el.scrollWidth <= el.clientWidth + 1); }
     // remember rectangles (for effects on units that disappear)
     document.querySelectorAll('[data-u]').forEach(el => { UI.rects[el.dataset.u] = el.getBoundingClientRect(); });
     updMull();
   }
+  const canSnipe = u => S.has(CARDS[u.c], 'snipe') && u.ready && !u.sick && u.own === me;
+  // what the player can still do this turn
+  function options() {
+    const o = { land: false, play: false, attack: false, snipe: false };
+    if (!g || !humanActs() || g.phase !== 'main') return o;
+    g.p[me].hand.forEach((id, i) => { if (!S.canPlay(g, me, i)) o[CARDS[id].t === 'Land' ? 'land' : 'play'] = true; });
+    o.attack = !g.attacked && g.p[me].units.some(u => S.canAttack(g, u));
+    o.snipe = g.p[me].units.some(canSnipe);
+    return o;
+  }
+  const canReset = () => !!(g && !rep && !g.over && g.cur === me && snap && snap.turn === g.turn);
   function setStatus(t, bad) { const s = $('status'); s.textContent = t; s.className = bad ? 'bad' : ''; }
   function renderBar(myTurn, blocking) {
     const bar = $('bar'); let h = '';
@@ -291,30 +349,28 @@
     if (rep) { bar.innerHTML = ''; $('bar').style.display = 'none'; $('rbar').style.display = 'flex'; setStatus(g.over ? 'Replay finished' : (S.actor(g) === me ? 'Replay: your move' : 'Replay: opponent'), false); return; }
     $('bar').style.display = 'flex'; $('rbar').style.display = 'none';
     if (g.over) { setStatus(g.winner === me ? 'You won' : 'You lost', g.winner !== me); bar.innerHTML = ''; return; }
+    const reset = `<button class="btn" data-bar="reset" ${canReset() ? '' : 'disabled'}>&#8634; Reset</button>`;
+    let end = '<button class="btn ok end" data-bar="end" disabled>End turn</button>';
     if (UI.mode) {
       setStatus(UI.mode.text, false);
       h = `<span class="info">${esc(UI.mode.hint || 'Tap a glowing target.')}</span>` + (UI.mode.skip ? '<button class="btn" data-bar="skip">No target</button>' : '') + '<button class="btn bad" data-bar="cancel">Cancel</button>';
     } else if (blocking) {
       const n = g.combat.ids.length;
       setStatus(`Opponent attacks with ${n} unit${n > 1 ? 's' : ''}: choose blockers`, true);
-      h = `<span class="info">Tap an attacker (red), then one of your ready units to block it. One blocker per attacker.</span><button class="btn ok" data-bar="block">${UI.blk.pairs.length ? 'Block (' + UI.blk.pairs.length + ')' : 'No blocks'}</button>`;
+      h = '<span class="info">Drag your unit onto an attacker (red). One blocker per attacker.</span>';
+      end = `<button class="btn ok end glow" data-bar="block">${UI.blk.pairs.length ? 'Block (' + UI.blk.pairs.length + ')' : 'No blocks'}</button>`;
     } else if (myTurn) {
-      const can = you.units.filter(u => S.canAttack(g, u)).length;
-      setStatus(g.attacked ? 'Your turn: attack done. Deploy, then end the turn.' : 'Your turn: play a land, deploy, attack.', false);
-      const sel = UI.atk.size;
-      h = '<span class="info">' + (g.attacked ? '' : (can ? 'Tap your units to pick attackers.' : 'No unit can attack yet.')) + '</span>' +
-        (!g.attacked && can ? `<button class="btn" data-bar="all">All</button>` : '') +
-        (!g.attacked ? `<button class="btn go" data-bar="attack" ${sel ? '' : 'disabled'}>Attack${sel ? ' (' + sel + ')' : ''}</button>` : '') +
-        '<button class="btn ok" data-bar="end">End turn</button>';
-    } else if (g.phase === 'mull') {
-      setStatus(S.actor(g) === me ? 'Decide on your starting hand' : 'Opponent is deciding...', false); h = '';
-    } else if (g.phase === 'block') {
-      setStatus('Opponent chooses blockers...', false); h = '';
+      const o = options(), sel = UI.atk.size, done = !o.land && !o.play && !o.attack && !o.snipe;
+      setStatus(done ? 'Nothing left to do: end your turn' : o.attack ? 'Drag cards to play, units upwards to attack' : 'Your turn', false);
+      h = '<span class="info"></span>' + reset +
+        (o.attack ? '<button class="btn" data-bar="all">All</button>' : '') +
+        (o.attack ? `<button class="btn go" data-bar="attack" ${sel ? '' : 'disabled'}>Attack${sel ? ' (' + sel + ')' : ''}</button>` : '');
+      end = `<button class="btn ok end ${done ? 'glow' : ''}" data-bar="end">End turn</button>`;
     } else {
-      setStatus('Opponent’s turn...', false); h = '';
+      setStatus(g.phase === 'mull' ? (S.actor(g) === me ? 'Decide on your starting hand' : 'Opponent is deciding...') : g.phase === 'block' ? 'Opponent chooses blockers...' : 'Opponent\u2019s turn...', false);
+      h = '<span class="info"></span>' + (g.cur === me ? reset : '');
     }
-    h += '<button class="btn" data-bar="log">Log</button>';
-    bar.innerHTML = h;
+    bar.innerHTML = h + end;
   }
   function updMull() {
     const on = g && !rep && g.phase === 'mull' && S.actor(g) === me && !g.over;
@@ -344,7 +400,7 @@
         case 'trigger': addLog(CARDS[e.c].n + ' deals 2 damage to ' + nm(e.u)); break;
         case 'steal': addLog(who(e.s) + ' takes control of ' + nm(e.u)); break;
         case 'return': addLog(nm(e.u) + ' returns to ' + who(e.s).toLowerCase()); break;
-        case 'snipe': addLog(who(e.s) + ' snipes with ' + nm(e.u)); break;
+        case 'snipe': addLog(who(e.s) + (e.s === me ? ' snipe with ' : ' snipes with ') + nm(e.u)); break;
         case 'attack': addLog(who(e.s) + ' attacks with ' + e.ids.map(nm).join(', ')); break;
         case 'block': if (e.pairs.length) addLog('Blocks: ' + e.pairs.map(p => nm(p[0]) + ' on ' + nm(p[1])).join(', ')); else addLog('No blocks'); break;
         case 'dmg': { const r = rectOf(e.u); floatAt(r, '-' + e.n, '#ff8a80'); break; }
@@ -370,11 +426,23 @@
   }
 
   // ---------- actions ----------
+  // Reset: a copy of the whole game from before the first move of this turn. The replay code only
+  // ever contains the moves that stayed.
+  let snap = null;
+  const copyGame = x => JSON.parse(JSON.stringify(x, (k, v) => k === 'row' ? undefined : v));
   function doAct(a) {
+    const keep = g.cur === me && g.phase === 'main' && (!snap || snap.turn !== g.turn) ? { turn: g.turn, s: copyGame(g), log: UI.log.length } : null;
     const err = S.act(g, a, me);
     if (err) { toast(err[0].toUpperCase() + err.slice(1), 'bad'); return false; }
+    if (keep) snap = keep;
     UI.mode = null; UI.atk.clear(); UI.blk = { cur: null, pairs: [] }; closePv();
     drain(); render(); checkEnd(); return true;
+  }
+  function resetTurn() {
+    if (!canReset()) return;
+    g = copyGame(snap.s); UI.log.length = snap.log; snap = null;
+    UI.lastEv = g.evn; lastDrawn = g.evn; UI.mode = null; UI.atk.clear(); UI.blk = { cur: null, pairs: [] }; fx.length = 0;
+    closePv(); toast('Turn reset'); render();
   }
   function closePv() { UI.pv = null; $('pv').classList.remove('on'); }
   function openPv(kind, ref) {
@@ -429,9 +497,7 @@
         const pi = UI.blk.pairs.findIndex(p => p[0] === uid);
         if (pi >= 0 && UI.blk.cur == null) { UI.blk.pairs.splice(pi, 1); render(); return; }
         if (UI.blk.cur != null) {
-          const att = S.findUnit(g, UI.blk.cur).u;
-          if (!S.canBlock(f.u, att)) { toast('Only Air and Anti-air units can block that attacker', 'bad'); return; }
-          UI.blk.pairs = UI.blk.pairs.filter(p => p[0] !== uid && p[1] !== UI.blk.cur); UI.blk.pairs.push([uid, UI.blk.cur]); UI.blk.cur = null; render(); return;
+          addBlock(uid, UI.blk.cur); return;
         }
         toast('Tap an attacker first', 'bad'); return;
       }
@@ -443,6 +509,12 @@
     }
     openPv('unit', uid);
   }
+  function addBlock(blocker, attacker) {
+    const b = S.findUnit(g, blocker), at = S.findUnit(g, attacker);
+    if (!b || !at || b.s !== me || !b.u.ready || g.combat.ids.indexOf(attacker) < 0) return;
+    if (!S.canBlock(b.u, at.u)) { toast('Only Air and Anti-air units can block that attacker', 'bad'); return; }
+    UI.blk.pairs = UI.blk.pairs.filter(p => p[0] !== blocker && p[1] !== attacker); UI.blk.pairs.push([blocker, attacker]); UI.blk.cur = null; render();
+  }
   function onBar(k) {
     if (k === 'cancel') { UI.mode = null; render(); }
     else if (k === 'skip') { if (UI.mode && UI.mode.kind === 'play') doAct({ t: 'p', i: UI.mode.i }); }
@@ -450,8 +522,89 @@
     else if (k === 'attack') { if (UI.atk.size) doAct({ t: 'a', ids: Array.from(UI.atk) }); }
     else if (k === 'all') { for (const u of g.p[me].units) if (S.canAttack(g, u)) UI.atk.add(u.u); render(); }
     else if (k === 'block') { doAct({ t: 'b', pairs: UI.blk.pairs.map(p => p.slice()) }); }
-    else if (k === 'log') openLog();
+    else if (k === 'reset') resetTurn();
   }
+  // ---------- drag and drop (in addition to tapping) ----------
+  // hand card -> table (or onto its target); own unit -> enemy side = attack; own unit -> attacker = block;
+  // Snipe button -> target. A sideways swipe still scrolls a full row.
+  let drag = null, dragEnd = 0;
+  const under = (x, y) => document.elementFromPoint(x, y);
+  const sideOf = (x, y) => { const el = under(x, y); return !el ? null : el.closest('#oppZone,#oppInfo') ? 'opp' : el.closest('#meZone') ? 'me' : el.closest('#mid') ? 'mid' : null; };
+  function dragStart(ev) {
+    if (drag) dragStop();
+    if (!humanActs() || UI.mode || !ev.isPrimary || ev.button > 0) return;
+    const t = ev.target.closest('#app [data-snipe],#app [data-h],#app [data-u]'); if (!t) return;
+    let d = null;
+    if (t.dataset.snipe) d = { kind: 'snipe', id: +t.dataset.snipe };
+    else if (t.dataset.h != null) { if (g.phase === 'main') d = { kind: 'hand', id: +t.dataset.h }; }
+    else {
+      const f = S.findUnit(g, +t.dataset.u);
+      if (f && f.s === me && (g.phase === 'block' ? f.u.ready : g.phase === 'main' && !g.attacked && S.canAttack(g, f.u))) d = { kind: 'unit', id: +t.dataset.u };
+    }
+    if (d) drag = Object.assign(d, { el: t, x: ev.clientX, y: ev.clientY, on: false, pid: ev.pointerId });
+  }
+  function dragMove(ev) {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.hypot(dx, dy) < 12) return;
+      const row = drag.el.closest('#hand,.row'), scrolls = row && !row.classList.contains('fit');
+      if (scrolls && Math.abs(dx) > Math.abs(dy)) { drag = null; return; }    // a scroll, not a drag
+      pressEnd(); drag.on = true;
+      const r = drag.el.getBoundingClientRect(), gh = drag.kind === 'snipe' ? document.createElement('div') : drag.el.cloneNode(true);
+      if (drag.kind === 'snipe') gh.className = 'ghost aim';
+      else { gh.classList.add('ghost'); gh.classList.remove('dim', 'sel'); gh.style.width = r.width + 'px'; gh.style.height = r.height + 'px'; gh.removeAttribute('data-h'); gh.removeAttribute('data-u'); }
+      drag.ghost = gh; document.body.appendChild(gh);
+    }
+    ev.preventDefault();
+    const gh = drag.ghost; gh.style.left = (ev.clientX - gh.offsetWidth / 2) + 'px'; gh.style.top = (ev.clientY - gh.offsetHeight * 0.7) + 'px';
+    document.querySelectorAll('.over,.drop').forEach(e => e.classList.remove('over', 'drop'));
+    const el = under(ev.clientX, ev.clientY), u = el && el.closest('[data-u],#oppLife'), side = sideOf(ev.clientX, ev.clientY);
+    if (u && u !== drag.el) u.classList.add('over');
+    else if (drag.kind === 'unit' && g.phase === 'main' && side === 'opp') $('oppZone').classList.add('drop');
+    else if (drag.kind === 'hand' && side) $('meZone').classList.add('drop');
+  }
+  function dragStop() {
+    if (drag && drag.ghost) drag.ghost.remove();
+    drag = null; document.querySelectorAll('.over,.drop').forEach(e => e.classList.remove('over', 'drop'));
+  }
+  function dragDrop(ev) {
+    if (!drag || ev.pointerId !== drag.pid) return;
+    const d = drag, x = ev.clientX, y = ev.clientY;
+    dragStop();
+    if (!d.on) return;
+    dragEnd = Date.now();
+    if (!humanActs()) return;
+    const el = under(x, y), side = sideOf(x, y), ut = el && el.closest('[data-u]'), target = ut ? +ut.dataset.u : null;
+    const face = !!(el && el.closest('#oppInfo,#oppLands'));
+    if (d.kind === 'snipe') {
+      const f = S.findUnit(g, d.id); if (!f || !canSnipe(f.u)) return;
+      if (target != null && target !== d.id) doAct({ t: 's', u: d.id, tg: { u: target } });
+      else if (face) doAct({ t: 's', u: d.id, tg: { p: 1 } });
+    } else if (d.kind === 'hand') {
+      if (!side) return;                                   // back to the hand: cancel
+      const id = g.p[me].hand[d.id], c = CARDS[id], why = S.canPlay(g, me, d.id);
+      if (why) { toast(why[0].toUpperCase() + why.slice(1), 'bad'); return; }
+      if (S.needsTarget(c) && target != null && S.targetsFor(g, me, c, false).some(t => t.u === target)) doAct({ t: 'p', i: d.id, tg: { u: target } });
+      else playFromHand(d.id);
+    } else if (g.phase === 'block') {
+      const pi = UI.blk.pairs.findIndex(p => p[0] === d.id);
+      if (target != null && g.combat.ids.indexOf(target) >= 0) addBlock(d.id, target);
+      else if (pi >= 0) { UI.blk.pairs.splice(pi, 1); render(); }
+    } else if (side === 'opp') {
+      UI.atk.add(d.id);
+      // every unit that can attack has been dragged in: no button needed
+      const can = g.p[me].units.filter(u => S.canAttack(g, u));
+      if (can.every(u => UI.atk.has(u.u))) doAct({ t: 'a', ids: Array.from(UI.atk) }); else render();
+    } else if (UI.atk.delete(d.id)) render();
+  }
+  document.addEventListener('pointerdown', dragStart);
+  document.addEventListener('pointermove', dragMove, { passive: false });
+  document.addEventListener('pointerup', dragDrop);
+  document.addEventListener('pointercancel', dragStop);
+  document.addEventListener('touchmove', ev => { if (drag && drag.on) ev.preventDefault(); }, { passive: false });
+  document.addEventListener('dragstart', ev => ev.preventDefault());
+
   // taps, with a long press for the card details
   let lp = null, lpFired = false;
   function pressStart(ev) {
@@ -466,7 +619,8 @@
   document.addEventListener('contextmenu', ev => { ev.preventDefault(); const t = ev.target.closest('[data-u],[data-h]'); if (t && g) { if (t.dataset.u) openPv('unit', +t.dataset.u); else openPv('hand', +t.dataset.h); } });
   $('app').addEventListener('click', ev => {
     if (lpFired) { lpFired = false; return; }
-    if (!g) return;
+    if (!g || Date.now() - dragEnd < 350) return;
+    if (ev.target.closest('#logline')) { openLog(); return; }
     const sn = ev.target.closest('[data-snipe]'); if (sn) { startSnipe(+sn.dataset.snipe); return; }
     const bb = ev.target.closest('[data-bar]'); if (bb) { onBar(bb.dataset.bar); return; }
     const face = ev.target.closest('[data-face]'); if (face && UI.mode && UI.mode.face) { doAct({ t: 's', u: UI.mode.u, tg: { p: 1 } }); return; }
@@ -478,9 +632,10 @@
 
   // ---------- help and log ----------
   $('helpTx').innerHTML = `<h3>Goal</h3><p>Bring the opponent from 20 life to 0, or make them unable to draw.</p>
-    <h3>Your turn</h3><p>Your cards ready up, you draw 1 card (the starting player skips this on turn 1), play at most 1 land, deploy units and play actions, then attack. Tap <b>End turn</b> when done.</p>
+    <h3>Your turn</h3><p>Your cards ready up, you draw 1 card (the starting player skips this on turn 1), play at most 1 land, deploy units and play actions, then attack. The top bar shows what is still possible. <b>End turn</b> (right, above your hand) glows when nothing is left. <b>Reset</b> takes back everything you did this turn.</p>
+    <h3>Drag and drop</h3><p>Drag a card from your hand onto the table, or straight onto its target. Drag your units up to the enemy to attack (once all are up, the attack starts; otherwise tap <b>Attack</b>). When attacked, drag your unit onto the attacker. Drag <b>Snipe</b> onto a target.</p>
     <h3>Supply</h3><p>Each land you control gives 1 supply of its faction. Paying a cost exhausts that many lands (they ready again next turn).</p>
-    <h3>Units</h3><p>A new unit cannot attack until your next turn (Charge: at once). Tap your units to pick attackers, then <b>Attack</b>. Attackers exhaust. Each ready defender may block one attacker. Attack/defence: a unit that takes damage equal to its defence is destroyed. Damage heals at end of turn.</p>
+    <h3>Units</h3><p>A new unit cannot attack until your next turn (Charge: at once). Tap your units to pick attackers, then <b>Attack</b>. Attackers exhaust. Each ready defender may block one attacker. Attack/defence: a unit that takes damage equal to its defence is destroyed. Damage stays on a unit until it is destroyed.</p>
     <h3>Keywords</h3><p><b>Air</b>: only Air or Anti-air units can block it. <b>Anti-air</b>: can block Air units. <b>Charge</b>: can attack at once. <b>Snipe</b>: exhaust to deal 1 damage to a unit or the opponent. <b>Deploy</b>: happens when the unit arrives.</p>
     <h3>Actions</h3><p>Played on your own turn, then discarded.</p>
     <h3>Tips</h3><p>Tap a card for details, or press and hold any card. Units on the table: glow = can attack.</p>`;
@@ -494,7 +649,7 @@
     g = S.newGame({ difficulty, decks: [myDeck, myDeck === 'SE' ? 'CD' : 'SE'] }); me = 0; resetUi(); liveG = null; rep = null; store(PFX + 'save', null);
     $('msg').classList.remove('on'); setPause('end', false); drain(); render(); backToTable();
   }
-  function resetUi() { UI.mode = null; UI.atk.clear(); UI.blk = { cur: null, pairs: [] }; UI.lastEv = 0; UI.log = []; UI.names = {}; UI.rects = {}; closePv(); acc = 0; }
+  function resetUi() { UI.mode = null; UI.atk.clear(); UI.blk = { cur: null, pairs: [] }; UI.lastEv = 0; UI.log = []; UI.names = {}; UI.rects = {}; closePv(); acc = 0; snap = null; dragStop(); }
   function backToTable() { $('rtag').style.display = rep ? 'block' : 'none'; render(); }
   function checkEnd() { if (g && g.over && !rep && !$('msg').classList.contains('on')) setTimeout(showEnd, 500); }
   function showEnd() {
@@ -612,7 +767,7 @@
   // ---------- menu ----------
   GameUI.init({
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-',
-    replayHint: 'Paste a replay code (SK1.…)',
+    replayHint: 'Paste a replay code (SK2.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',
     quitKeepsGame: true, onQuit: saveGame,
     rows: [
@@ -635,7 +790,7 @@
   let lastTouchEnd = 0;
   document.addEventListener('touchend', ev => {
     const now = Date.now();
-    if (now - lastTouchEnd < 400) { ev.preventDefault(); const b = ev.target.closest && ev.target.closest('button,[data-u],[data-h]'); if (b && !b.disabled) b.click(); }
+    if (now - lastTouchEnd < 400 && now - dragEnd > 350 && !(drag && drag.on)) { ev.preventDefault(); const b = ev.target.closest && ev.target.closest('button,[data-u],[data-h]'); if (b && !b.disabled) b.click(); }
     lastTouchEnd = now;
   }, { passive: false });
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, ev => ev.preventDefault());

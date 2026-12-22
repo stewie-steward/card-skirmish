@@ -11,7 +11,7 @@ Bring the opponent from 20 life to 0, or make them unable to draw.
 - **Your turn:** your lands and units ready up, you draw 1 card, play at most 1 land, deploy units and play actions, then attack. Tap **End turn** when you are done.
 - **Supply:** every land gives 1 supply of its faction. Paying a cost exhausts that many lands (they ready again on your next turn).
 - **Units** have attack / defence. A new unit cannot attack until your next turn (**Charge**: at once).
-- **Attack:** tap your units to pick attackers, then **Attack**. Attackers exhaust. Each ready defender may block one attacker (one blocker per attacker). Unblocked attackers hit the player. A unit that takes damage equal to its defence is destroyed. Damage heals at the end of every turn.
+- **Attack:** drag your units up to the enemy (or tap them, then **Attack**). Attackers exhaust. Each ready defender may block one attacker (one blocker per attacker). Unblocked attackers hit the player. A unit that takes damage equal to its defence is destroyed. Damage stays on a unit until it is destroyed (an until-end-of-turn bonus that kept it alive leaves it with 1 defence).
 - **Actions** are played on your own turn, then discarded.
 - Tap a card for details, or press and hold any card on the table.
 

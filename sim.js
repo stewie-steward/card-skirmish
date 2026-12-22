@@ -4,7 +4,7 @@
    human actions only. */
 (function (root) {
   'use strict';
-  const VERSION = 'rules 1', CODE = 'SK1', DT = 0.1;
+  const VERSION = 'rules 2', CODE = 'SK2', DT = 0.1;
   const PACE = 7;                 // ticks between two computer actions (0.7 s)
   const LIFE = 20, HAND = 7;
 
@@ -139,7 +139,9 @@
       const u = p.units[i];
       if (u.own !== s) { p.units.splice(i, 1); u.sick = false; g.p[u.own].units.push(u); ev(g, { k: 'return', u: u.u, s: u.own }); }
     }
-    for (let q = 0; q < 2; q++) for (const u of g.p[q].units) { u.dmg = 0; u.ba = 0; u.bd = 0; }
+    // damage stays on a unit; only until-end-of-turn bonuses end. A unit that lived through damage
+    // thanks to a bonus stays with 1 defence left.
+    for (let q = 0; q < 2; q++) for (const u of g.p[q].units) { u.ba = 0; u.bd = 0; u.dmg = Math.min(u.dmg, uD(g, u) - 1); }
     startTurn(g, opp(s));
   }
 
@@ -387,12 +389,12 @@
     for (const a of can) {
       const bs = potentialBlockers(g, opp(s), a);
       if (!bs.length) { pick.push(a); continue; }
-      const dies = bs.some(b => uA(g, b) >= uD(g, a));            // some blocker kills it
-      const eats = bs.some(b => uA(g, b) >= uD(g, a) && uA(g, a) < uD(g, b));  // and survives
+      const dies = bs.some(b => uA(g, b) >= uD(g, a) - a.dmg);            // some blocker kills it
+      const eats = bs.some(b => uA(g, b) >= uD(g, a) - a.dmg && uA(g, a) < uD(g, b) - b.dmg);  // and survives
       if (eats) continue;
       if (!dies) { pick.push(a); continue; }                      // nobody can kill it
       // a trade: accept it when we lose less than we could take
-      const cheapest = Math.min.apply(null, bs.filter(b => uA(g, b) >= uD(g, a)).map(b => value(b)));
+      const cheapest = Math.min.apply(null, bs.filter(b => uA(g, b) >= uD(g, a) - a.dmg).map(b => value(b)));
       if (value(a) <= cheapest + PAR[level].lenient && (nbl < can.length || value(a) < cheapest)) pick.push(a);
     }
     if (!pick.length) return null;
@@ -425,7 +427,7 @@
     const me = g.p[s], op = g.p[opp(s)];
     if (op.life <= 0) return 1e6;
     let e = 0;
-    for (const u of me.units) e += value(u); for (const u of op.units) e -= value(u);
+    for (const u of me.units) e += value(u) - u.dmg; for (const u of op.units) e -= value(u) - u.dmg;
     e += 1.0 * (me.life - op.life);
     let crack = 0;
     const ou = op.units.filter(u => u.own === opp(s));

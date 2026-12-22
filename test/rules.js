@@ -99,7 +99,7 @@ for (const f of ['SE', 'CD']) {
   A(g, { t: 'b', pairs: [[d.u, a.u]] }, 1);
   eq('3 damage kills the 2/3 guard', g.p[1].units.length, 0); eq('2 damage does not kill the 3/4', g.p[0].units.length, 1); eq('damage stays on the unit', a.dmg, 2);
   eq('guard in graveyard', g.p[1].grave[0], 'CD-02'); eq('no player damage', g.p[1].life, 20);
-  A(g, { t: 'e' }); eq('damage heals at end of turn', a.dmg, 0);
+  A(g, { t: 'e' }); eq('damage stays after the turn', a.dmg, 2);
   // equal damage and defence kills both
   const h = table(); const x = unit(h, 0, 'SE-02'), y = unit(h, 1, 'SE-02');
   A(h, { t: 'a', ids: [x.u] }); A(h, { t: 'b', pairs: [[y.u, x.u]] }, 1);
@@ -165,7 +165,7 @@ for (const f of ['SE', 'CD']) {
   A(g, { t: 'p', i: 0, tg: { u: e.u } }); eq('Air Strike kills the 2/3', g.p[1].units.length, 0);
   t('Air Strike needs a target', typeof A(g, { t: 'p', i: 0 }) === 'string');
   // a unit with 2 damage and +1/+1 survives the end of turn (bonus and damage vanish together)
-  a.dmg = 2; A(g, { t: 'e' }); eq('pump ends, damage heals, unit lives', g.p[0].units.indexOf(a) >= 0 && S.uD(g, a) === 2 && a.dmg === 0, true);
+  a.dmg = 2; A(g, { t: 'e' }); eq('pump ends, unit lives with 1 defence left', g.p[0].units.indexOf(a) >= 0 && S.uD(g, a) === 2 && a.dmg === 1, true);
 }
 {
   const g = table({ decks: ['CD', 'SE'] }); lands(g, 0, 8);
@@ -237,7 +237,7 @@ for (const f of ['SE', 'CD']) {
   eq('encode(replay) equals the code', S.encodeReplay(r.g, 'Test Pilot'), code);
 }
 {
-  for (const bad of ['', 'hello', 'SK1.', 'SK1.1.SECD.-n.r.x.0', 'CS8.abc.def', 'ST2.1.2', 'SC6.1.2', 'SK0.1.SECD.-n.r.x.0.', 'SK1.1.XXCD.-n.r.x.0.', 'SK1.1.SECD.-n.r.x.0.Z9:0:Q', null, undefined, 12]) {
+  for (const bad of ['', 'hello', 'SK1.', 'SK1.1.SECD.-n.r.x.0', 'CS8.abc.def', 'ST2.1.2', 'SC6.1.2', 'SK1.1.SECD.-n.r.x.0.', 'SK1.1.XXCD.-n.r.x.0.', 'SK1.1.SECD.-n.r.x.0.Z9:0:Q', null, undefined, 12]) {
     let r, thrown = false; try { r = S.decodeReplayWhy(bad); } catch (e) { thrown = true; }
     t('bad code rejected without throwing: ' + String(bad).slice(0, 20), !thrown && r && !r.rp && r.err);
   }
@@ -245,7 +245,7 @@ for (const f of ['SE', 'CD']) {
   eq('col strat code', S.decodeReplayWhy('ST2.abc.def').href, '../col-strat/');
   eq('castle storm code', S.decodeReplayWhy('SC6.abc.def').href, '../castle-storm/');
   eq('cultivation secrets code', S.decodeReplayWhy('CU1.abc.def').href, '../cultivation-secrets/');
-  t('older rules version named', /older rules/.test(S.decodeReplayWhy('SK0.1.SECD.-n.r.x.0.').err));
+  t('older rules version named', /older rules/.test(S.decodeReplayWhy('SK1.1.SECD.-n.r.x.0.').err));
 }
 
 // ---------- the computer ----------
