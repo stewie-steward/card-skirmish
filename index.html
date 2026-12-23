@@ -179,6 +179,27 @@
     #hand { padding:6px 4px 2px; min-height:calc(var(--hw)*1.38 + 10px); }
     #bar { min-height:40px; } .btn { min-height:38px; }
   }
+  /* ---------- Painted art style ---------- */
+  body.painted #app::before { content:''; position:fixed; inset:0; z-index:-1; background:#0d0907 url(assets/painted/table.webp) center/cover; }
+  body.painted .card { background:linear-gradient(155deg,#e6f4ff,#5f7f96 28%,#b8d4e6 55%,#2e4a60); box-shadow:0 4px 10px rgba(0,0,0,.75); padding:3px; gap:0; }
+  body.painted .card.f-CD { background:linear-gradient(155deg,#ffe9ad,#9a6416 28%,#e8b552 55%,#6b1d12); }
+  body.painted .card .nm { background:linear-gradient(#2a2420,#14100d); color:#f6ead0; border-radius:4px 4px 0 0; font-family:Georgia,'Times New Roman',serif; letter-spacing:.01em; text-shadow:0 1px 2px #000; }
+  body.painted .card .art { border-radius:0 0 4px 4px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.6); }
+  body.painted .card .st { background:radial-gradient(circle at 35% 30%,#fff4cf,#d9a12e 55%,#6d470a); color:#1c1002; box-shadow:0 2px 5px rgba(0,0,0,.8); border:1px solid #ffeaa8; right:-1px; bottom:-1px; line-height:19px; padding:0 6px; }
+  body.painted .card .st .up { color:#075c25; } body.painted .card .st .dn { color:#a30f0f; }
+  body.painted .card .cost { filter:drop-shadow(0 2px 3px rgba(0,0,0,.8)); top:-2px; right:-2px; }
+  body.painted .card.play { box-shadow:0 0 0 2px var(--ok),0 0 12px rgba(125,255,207,.7),0 4px 10px rgba(0,0,0,.6); }
+  body.painted .card.can { box-shadow:0 0 0 2px var(--accent),0 0 12px rgba(95,243,255,.7); }
+  body.painted .card.sel,body.painted .card.tg { box-shadow:0 0 0 3px var(--gold),0 0 18px rgba(242,207,107,.95); }
+  body.painted .card.atk { box-shadow:0 0 0 3px var(--danger),0 0 18px rgba(255,106,106,.9); }
+  body.painted .card.full .ty,body.painted .card.full .tx { background:linear-gradient(#f3e8cd,#d8c59a); color:#22160a; }
+  body.painted .card.full .nm { border-radius:6px 6px 0 0; }
+  body.painted .row { border-radius:10px; background:linear-gradient(rgba(60,44,28,.28),rgba(14,9,5,.45)); box-shadow:inset 0 0 0 1px rgba(230,190,110,.32),inset 0 0 22px rgba(0,0,0,.5); }
+  body.painted .row.opp { background:linear-gradient(rgba(96,30,22,.34),rgba(20,6,4,.48)); box-shadow:inset 0 0 0 1px rgba(255,130,100,.35),inset 0 0 22px rgba(0,0,0,.5); }
+  body.painted .ld { box-shadow:0 2px 5px rgba(0,0,0,.8); }
+  body.painted #logline { background:rgba(8,5,3,.62); }
+  body.painted .card:not(.ex):not(.die) { animation-duration:.35s; }
+  body.painted #hand .card { transition:transform .15s; }
 </style>
 </head>
 <body>
@@ -213,6 +234,8 @@
 <script src="ui.js"></script>
 <script src="sim.js"></script>
 <script src="art.js"></script>
+<script src="paint.js"></script>
+<script src="painted.js"></script>
 <script>
 (function () {
   'use strict';
@@ -267,11 +290,12 @@
     const a = S.uA(g, u), d = S.uD(g, u) - u.dmg;
     return `<div class="st"><span class="${a > c.a ? 'up' : ''}">${a}</span>/<span class="${u.dmg ? 'dn' : (S.uD(g, u) > c.d ? 'up' : '')}">${d}</span></div>`;
   }
+  const pic = id => (Painted.has(id) ? Painted.art(id) : Art.art(id));
   function cardHTML(id, cls, attrs, u) {
     const c = CARDS[id];
     return `<div class="card f-${c.f} ${cls || ''}" ${attrs || ''}><div class="nm">${esc(c.n)}</div>` +
       (c.c != null ? `<div class="cost">${Art.badge(c.f, c.c, 24)}</div>` : `<div class="cost">${Art.symbol(c.f, 24)}</div>`) +
-      `<div class="art">${Art.art(id)}</div>` + (c.t === 'Land' ? '<div class="land">LAND</div>' : `<div class="kw">${kwTags(c)}</div>`) + statHTML(c, u) + '</div>';
+      `<div class="art">${pic(id)}</div>` + (c.t === 'Land' ? '<div class="land">LAND</div>' : `<div class="kw">${kwTags(c)}</div>`) + statHTML(c, u) + '</div>';
   }
   function fullHTML(id, u) {
     const c = CARDS[id];
@@ -279,7 +303,7 @@
     const kwHelp = { Air: 'Can only be blocked by Air or Anti-air units.', 'Anti-air': 'Can block Air units.', Charge: 'Can attack the turn it arrives.' };
     const abs2 = c.ab.map(a => a[1] ? `<div class="ab"><b>${esc(a[0])}:</b> ${esc(a[1])}</div>` : `<div class="ab"><b>${esc(a[0])}</b>${kwHelp[a[0]] ? '' : ''}</div>`).join('');
     return `<div class="card full f-${c.f}"><div class="nm">${esc(c.n)}</div>` + (c.c != null ? `<div class="cost">${Art.badge(c.f, c.c, 40)}</div>` : `<div class="cost">${Art.symbol(c.f, 40)}</div>`) +
-      `<div class="art">${Art.art(id)}</div><div class="ty">${c.t} - ${S.FACTIONS[c.f]}</div><div class="tx ${abs2 ? '' : ''}">${c.t === 'Land' ? `<div class="ab"><b>Exhaust:</b> 1 ${S.SUPPLY[c.f]} supply.</div>` : abs2}<div class="fl">${esc(c.flavour)}</div></div>${statHTML(c, u)}</div>`;
+      `<div class="art">${pic(id)}</div><div class="ty">${c.t} - ${S.FACTIONS[c.f]}</div><div class="tx ${abs2 ? '' : ''}">${c.t === 'Land' ? `<div class="ab"><b>Exhaust:</b> 1 ${S.SUPPLY[c.f]} supply.</div>` : abs2}<div class="fl">${esc(c.flavour)}</div></div>${statHTML(c, u)}</div>`;
   }
 
   // ---------- rendering ----------
@@ -298,7 +322,7 @@
     $('oppInfo').innerHTML = `<span class="life ${inMode && UI.mode.face ? 'tg' : ''}" id="oppLife" ${inMode && UI.mode.face ? 'data-face="1"' : ''}>&#9829; ${Math.max(0, foe.life)}</span><b>${S.FACTIONS[foe.f]}</b><span>${aiName} &middot; hand ${foe.hand.length} &middot; deck ${foe.deck.length}</span>`;
     // lands
     const landRow = (p, mine) => {
-      const cards = p.lands.map(l => `<span class="ld f-${p.f} ${l.ready ? '' : 'ex'}"><span class="li">${Art.art(l.c)}</span><span class="ls">${Art.symbol(p.f, 15)}</span></span>`).join('');
+      const cards = p.lands.map(l => `<span class="ld f-${p.f} ${l.ready ? '' : 'ex'}"><span class="li">${pic(l.c)}</span><span class="ls">${Art.symbol(p.f, 15)}</span></span>`).join('');
       const rdy = p.lands.filter(l => l.ready).length;
       const lb = mine ? '<span class="lifebox"><span class="life" id="myLife">&#9829; ' + Math.max(0, p.life) + '</span></span>' : '';
       return lb + `<span class="lscroll">${cards}</span><span class="cnt">supply ${rdy}/${p.lands.length}${mine ? '<br>deck ' + p.deck.length : ''}</span>`;
@@ -401,6 +425,8 @@
     for (const e of g.ev) {
       if (e.q <= UI.lastEv) continue;
       UI.lastEv = e.q;
+      Painted.event(e, u => rectOf(u));
+      if (e.k === 'hit') { const el = $(e.s === me ? 'myLife' : 'oppLife'); el && Painted.hit(el.getBoundingClientRect()); }
       switch (e.k) {
         case 'turn': addLog('Turn ' + e.n + ': ' + who(e.s), 't'); if (e.s === me && !rep) toast('Your turn', 'big'); UI.atk.clear(); break;
         case 'land': addLog(who(e.s) + ' plays ' + CARDS[e.c].n); break;
@@ -432,6 +458,7 @@
       ctx.strokeText(f.text, f.x, y); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, y);
     }
     ctx.globalAlpha = 1;
+    Painted.draw(ctx, now);
   }
 
   // ---------- actions ----------
@@ -776,7 +803,13 @@
   window.__start = start; window.__restore = () => { const rp = loadSave(); return rp ? restore(rp) : null; };
 
   // ---------- menu ----------
+  // Art style (render only): painted (default) or classic (the flat cards).
+  const STYLES = { painted: 'Painted', classic: 'Classic' };
+  let theme = STYLES[store('cardskirmish-theme')] ? store('cardskirmish-theme') : 'painted';
+  function setTheme(v) { theme = STYLES[v] ? v : 'painted'; store('cardskirmish-theme', theme); Painted.set(theme === 'painted'); if (g) render(); }
+  Painted.set(theme === 'painted');
   GameUI.init({
+    video: { label: 'Art style', def: 'painted', hint: 'Painted: oil paintings and a war table. Classic: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-',
     replayHint: 'Paste a replay code (SK2.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',

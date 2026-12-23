@@ -4,6 +4,8 @@ A card duel for the browser, in a futuristic samurai world: two ready-made 40-ca
 
 **Play:** https://stewie-steward.github.io/card-skirmish/
 
+**Art style:** Settings > Video: Painted (default) or Classic.
+
 ## How to play
 Bring the opponent from 20 life to 0, or make them unable to draw.
 
