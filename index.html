@@ -23,7 +23,8 @@
   .ib { width:40px; height:40px; background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.04)),var(--gu-bg1,#06222a); border:0; box-shadow:inset 0 0 0 1.5px var(--line); clip-path:var(--ch); color:var(--text); font-size:18px; padding:0; font-weight:800; }
   #oppInfo { font-size:12px; color:var(--muted); line-height:1.25; display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; flex:none; }
   #oppInfo b { color:var(--text); font-size:13px; overflow:hidden; text-overflow:ellipsis; }
-  #oppInfo .life { font-size:18px; padding:0 6px; flex:none; }
+  #oppInfo .life { font-size:18px; padding:2px 7px; flex:none; background:rgba(255,80,80,.14); box-shadow:inset 0 0 0 1px rgba(255,120,120,.4); }
+  #oppInfo .life.flash { background:rgba(255,80,80,.5); }
   #turnInfo { text-align:center; font-size:13px; line-height:1.2; }
   #turnInfo b { font-size:14px; }
   .steps { display:flex; justify-content:center; gap:4px; margin-top:3px; }
@@ -538,6 +539,8 @@
   let drag = null, dragEnd = 0;
   const under = (x, y) => document.elementFromPoint(x, y);
   const sideOf = (x, y) => { const el = under(x, y); return !el ? null : el.closest('#oppZone,#oppInfo') ? 'opp' : el.closest('#meZone') ? 'me' : el.closest('#mid') ? 'mid' : null; };
+  // attack area: as soon as the pointer is clearly above the own unit row (not only over the enemy side)
+  const leftRow = y => { const r = $('meRow').getBoundingClientRect(); return y < r.top - 6 && y > $('hud').getBoundingClientRect().bottom; };
   function dragStart(ev) {
     if (drag) dragStop();
     if (!humanActs() || UI.mode || !ev.isPrimary || ev.button > 0) return;
@@ -569,7 +572,7 @@
     document.querySelectorAll('.over,.drop').forEach(e => e.classList.remove('over', 'drop'));
     const el = under(ev.clientX, ev.clientY), u = el && el.closest('[data-u],#oppLife'), side = sideOf(ev.clientX, ev.clientY);
     if (u && u !== drag.el) u.classList.add('over');
-    else if (drag.kind === 'unit' && g.phase === 'main' && side === 'opp') $('oppZone').classList.add('drop');
+    else if (drag.kind === 'unit' && g.phase === 'main' && leftRow(ev.clientY)) $('oppZone').classList.add('drop');
     else if (drag.kind === 'hand' && side) $('meZone').classList.add('drop');
   }
   function dragStop() {
@@ -599,7 +602,7 @@
       const pi = UI.blk.pairs.findIndex(p => p[0] === d.id);
       if (target != null && g.combat.ids.indexOf(target) >= 0) addBlock(d.id, target);
       else if (pi >= 0) { UI.blk.pairs.splice(pi, 1); render(); }
-    } else if (side === 'opp') {
+    } else if (leftRow(y)) {
       UI.atk.add(d.id);
       // every unit that can attack has been dragged in: no button needed
       const can = g.p[me].units.filter(u => S.canAttack(g, u));
