@@ -847,8 +847,7 @@
   function loadSave() {
     try {
       const o = JSON.parse(store(PFX + 'save') || 'null');
-      if (!o || o.v !== S.VERSION) { if (o) store(PFX + 'save', null); return null; }
-      const rp = S.decodeReplay(o.code); return rp || null;
+      return (o && S.decodeReplay(o.code)) || null;      // the code names its rules; one that cannot be read is left alone
     } catch (e) { return null; }
   }
   function restore(rp) {
