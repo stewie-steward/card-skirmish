@@ -218,7 +218,7 @@
       ctx.restore();
     }
     // helicopters at rest: the rotor keeps turning
-    for (const el of document.querySelectorAll('.card.tok .fg')) { const m = /f\/([SC][ED]-\d\d)\.webp$/.exec(el.src), R = m && ROTOR[look.key + '/' + m[1]]; if (!R || el.style.visibility === 'hidden' || !el.naturalWidth) continue;
+    if (look.key === 'future') for (const el of document.querySelectorAll('.card.tok .fg')) { const m = /f\/([SC][ED]-\d\d)\.webp$/.exec(el.src), R = m && ROTOR[look.key + '/' + m[1]]; if (!R || el.style.visibility === 'hidden' || !el.naturalWidth) continue;
       const r = el.getBoundingClientRect(), s = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight), w = el.naturalWidth * s, h = el.naturalHeight * s; rotor(ctx, r.left + r.width / 2 - w / 2, r.bottom - h, w, h, R); }
   }
   const heart = el => { const r = el && el.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
