@@ -9,8 +9,9 @@ A card duel for the browser, in a futuristic samurai world: two ready-made 40-ca
 ## How to play
 Bring the opponent from 20 life to 0, or make them unable to draw.
 
-- **Start:** shuffle, draw 7 cards. If your hand has 0, 1, 6 or 7 lands you may draw a fresh 7, once. The starting player is random and skips the draw on turn 1.
-- **Your turn:** your lands and units ready up, you draw 1 card, play at most 1 land, deploy units and play actions, then attack. Tap **End turn** when you are done.
+- **Start:** shuffle, draw 7 cards. You may change the hand once. The new hand has as many lands as your deck has on average, or one more (16 lands in 40 cards: 3 or 4). The starting player is random and skips the draw on turn 1.
+- **Your turn:** your lands and units ready up, you draw 1 card, play at most 1 land, deploy units and play actions, then attack. Tap **End turn** when you are done, or **Reset** to take the whole turn back.
+- **First match:** short hints explain land, units, attack and block at the moment you can use them. Settings > Game > Hints switches them off, or on again for one match.
 - **Supply:** every land gives 1 supply of its faction. Paying a cost exhausts that many lands (they ready again on your next turn).
 - **Units** have attack / defence. A new unit cannot attack until your next turn (**Charge**: at once).
 - **Attack:** drag your units up to the enemy (or tap them, then **Attack**). Attackers exhaust. Each ready defender may block one attacker (one blocker per attacker). Unblocked attackers hit the player. A unit that takes damage equal to its defence is destroyed. Damage stays on a unit until it is destroyed (an until-end-of-turn bonus that kept it alive leaves it with 1 defence).
@@ -41,10 +42,15 @@ Bring the opponent from 20 life to 0, or make them unable to draw.
 Each deck: 16 lands, 6 unit types x3, 2 actions x3 (40 cards).
 
 ## Computer opponent
-Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks). Hard tries every set of attackers and blockers against a copy of the table. It does not see your hand and has no bonuses. Scores are multiplied by 0.6, 1 or 1.4.
+Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks). Hard thinks its turn through: for each possible move it plays the match on a few turns, ten times, and takes the move that did best on average. In these trials all hidden cards are dealt at random from the two deck lists, so it knows no more than a person at the table. No level sees your hand or gets extra cards. Computer against computer, same deck, 400 matches: hard beats normal in 72 % (Samurai) and 79 % (Dragon), normal beats easy in 83 % and 81 %. Scores are multiplied by 0.6, 1 or 1.4.
 
 ## Score, leaderboard, replays
-Score = 10 per damage dealt (max 200) + for a win 500, 20 per life left and 15 per turn under 30, times the difficulty factor. The best 20 games are kept on your device with a replay code. Paste a code under Settings > Replay, or tap the play button in the leaderboard. A running game is saved when you leave the page (**Continue**).
+Score = 10 per damage dealt (max 200) + for a win 500, 20 per life left and 15 per turn under 30, times the difficulty factor. The best 20 games are kept on your device with a replay code. Paste a code under Settings > Replay, or tap the play button in the leaderboard. A running game is saved all the time (**Continue**).
+
+Rules 3 (code `SK3`) brought the new starting hand and the planning hard level. Matches and codes of rules 2 (`SK2`) still work: they go on under the rules they were started with.
+
+## Sound
+Cards, blows, turns and the end of a match have sounds, made in the browser without files. The loudspeaker button switches them off, Settings > Audio sets the volume.
 
 ## Run it yourself
 Plain files, no build step: open `index.html` through any static web server. Rules live in `sim.js` and run in node: `node test/rules.js`, `node test/balance.js`.
