@@ -457,9 +457,11 @@
     you.hand.forEach((id, i) => {
       const c = CARDS[id]; let cls = 'hand';
       if (myTurn) { const e = S.canPlay(g, me, i); cls += e ? ' dim' : ' play'; }
-      hs += cardHTML(id, cls, `data-h="${i}"`);
+      hs = cardHTML(id, cls, `data-h="${i}"`) + hs;   // newest first: drawn cards appear on the left
     });
     $('hand').innerHTML = hs || '<span class="none">no cards in hand</span>';
+    if (you.hand.length > (UI.handSize || 0)) $('hand').scrollLeft = 0;
+    UI.handSize = you.hand.length;
     // status and bar
     renderBar(myTurn, blocking);
     $('logline').innerHTML = '<span class="lt">' + (UI.log.slice(-2).map(l => `<div>${esc(l.t)}</div>`).join('') || '<div>No events yet</div>') + '</span><span class="lb">&#9776; Log</span>';
@@ -911,13 +913,13 @@
 
   // ---------- menu ----------
   // Art style (render only): painted (default), the two samurai looks (scene.js) or classic (the flat cards).
-  const STYLES = { painted: 'Painted', samurai: 'Samurai', future: 'Future samurai', classic: 'Classic' };
-  let theme = STYLES[store('cardskirmish-theme')] ? store('cardskirmish-theme') : 'painted';
+  const STYLES = { future: 'Future samurai', samurai: 'Samurai', painted: 'Oil painting', classic: 'Retro' };
+  let theme = STYLES[store('cardskirmish-theme')] ? store('cardskirmish-theme') : 'future';
   function applyTheme() { Painted.set(theme === 'painted'); Scene.set(Scene.LOOKS[theme] ? theme : null); render(); }
-  function setTheme(v) { theme = STYLES[v] ? v : 'painted'; store('cardskirmish-theme', theme); applyTheme(); }
+  function setTheme(v) { theme = STYLES[v] ? v : 'future'; store('cardskirmish-theme', theme); applyTheme(); }
   window.addEventListener('resize', () => render());
   GameUI.init({
-    video: { label: 'Art style', def: 'painted', hint: 'Painted: oil paintings and a war table. Samurai: a Sengoku battlefield. Future samurai: plasma katana at night. Classic: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
+    video: { label: 'Theme', def: 'future', hint: 'Future samurai: plasma katana at night. Samurai: a Sengoku battlefield. Oil painting: oil paintings and a war table. Retro: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-',
     replayHint: 'Paste a replay code (SK2.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',

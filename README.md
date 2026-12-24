@@ -4,7 +4,7 @@ A card duel for the browser, in a futuristic samurai world: two ready-made 40-ca
 
 **Play:** https://stewie-steward.github.io/card-skirmish/
 
-**Art style:** Settings > Video: Painted (default), Samurai (a Sengoku battlefield in the late afternoon sun, the Samurai Empire against a Ming-style dynasty), Future samurai (plasma katana and neon on a rainy night) or Classic. In Samurai and Future samurai the units stand on the battlefield as figures; the rules and card names are the same in every style.
+**Theme:** Settings > Video: Future samurai (default, plasma katana and neon on a rainy night), Samurai (a Sengoku battlefield in the late afternoon sun, the Samurai Empire against a Ming-style dynasty), Oil painting or Retro. In Samurai and Future samurai the units stand on the battlefield as figures; the rules and card names are the same in every theme.
 
 ## How to play
 Bring the opponent from 20 life to 0, or make them unable to draw.
@@ -50,4 +50,4 @@ Score = 10 per damage dealt (max 200) + for a win 500, 20 per life left and 15 p
 Plain files, no build step: open `index.html` through any static web server. Rules live in `sim.js` and run in node: `node test/rules.js`, `node test/balance.js`.
 
 ## Art
-Classic: the unit pictures are original concept renders; land and action pictures are drawn in code (`art.js`). Painted, Samurai and Future samurai use original renders in `assets/` (`scene.js` fits the painted battlefield to the screen and draws light, weather and effects).
+Retro: the unit pictures are original concept renders; land and action pictures are drawn in code (`art.js`). Oil painting, Samurai and Future samurai use original renders in `assets/` (`scene.js` fits the painted battlefield to the screen and draws light, weather and effects).
