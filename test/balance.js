@@ -1,7 +1,7 @@
 // Bot against bot: win rates by deck, by starting player and by difficulty, game length.
-// usage: node test/balance.js [games per pairing]
+// usage: node test/balance.js [games per pairing] [path of another sim.js to compare with]
 'use strict';
-const S = require('../sim.js');
+const S = require(process.argv[3] ? require('path').resolve(process.argv[3]) : '../sim.js');
 const N = +process.argv[2] || 100;
 function play(seed, decks, ai, start) {
   const g = S.newGame({ seed, decks, ai, start });
@@ -35,3 +35,14 @@ run('SE: normal vs easy', ['SE', 'SE'], ['normal', 'easy']);
 run('CD: hard vs normal', ['CD', 'CD'], ['hard', 'normal']);
 run('CD: normal vs easy', ['CD', 'CD'], ['normal', 'easy']);
 run('SE easy vs CD easy', ['SE', 'CD'], ['easy', 'easy']);
+for (const f of ['SE', 'CD']) for (const l of ['easy', 'normal', 'hard']) run('match-up: ' + f + ' ' + l + ' vs ' + (f === 'SE' ? 'CD' : 'SE') + ' normal', [f, f === 'SE' ? 'CD' : 'SE'], [l, 'normal']);
+// land luck: matches in which a side has 3 lands or fewer on its table at the end of its fifth turn
+{
+  let sides = 0, few = 0, lost = 0;
+  for (let i = 0; i < N; i++) {
+    const g = S.newGame({ seed: 5000 + i, decks: ['SE', 'CD'], ai: ['normal', 'normal'], start: i % 2 }), at = [null, null]; let n = 0;
+    while (!g.over && n++ < 200000) { S.tick(g); for (let s = 0; s < 2; s++) if (at[s] === null && g.ts[s] === 5 && g.cur !== s) at[s] = g.p[s].lands.length; }
+    for (let s = 0; s < 2; s++) if (at[s] !== null) { sides++; if (at[s] <= 3) { few++; if (g.winner !== s) lost++; } }
+  }
+  console.log('3 lands or fewer after five turns: ' + (100 * few / sides).toFixed(1) + '% of sides, of these ' + (100 * lost / Math.max(1, few)).toFixed(0) + '% lose');
+}

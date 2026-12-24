@@ -10,7 +10,7 @@ const C = S.CARDS;
 function table(o) {
   o = o || {};
   const g = S.newGame({ seed: o.seed || 7, decks: o.decks || ['SE', 'CD'], ai: [null, null], start: 0 });
-  for (let s = 0; s < 2; s++) if (g.p[s].mull === 1) S.apply(g, { t: 'm', r: 0 }, s);
+  while (g.phase === 'mull') S.apply(g, { t: 'm', r: 0 }, S.actor(g));
   for (let s = 0; s < 2; s++) { g.p[s].hand = []; }
   g.turn = 3;
   return g;
@@ -49,10 +49,10 @@ for (const f of ['SE', 'CD']) {
     t('no second redraw', typeof S.apply(h, { t: 'm', r: 1 }, 0) === 'string');
   }
   const ex = [0, 1, 6, 7];
-  for (let sd = 1; sd < 60; sd++) { const k = S.newGame({ seed: sd, ai: [null, null], start: 0 }); for (let s = 0; s < 2; s++) { let n = 0; for (const c of k.p[s].hand) if (C[c].t === 'Land') n++; if (k.p[s].mull === 0 || k.p[s].mull === 2) { if (k.phase === 'mull' || true) t('mulligan offered exactly on 0,1,6,7 lands (seed ' + sd + ')', ex.indexOf(n) < 0 || k.p[s].mull === 1); } } }
+  for (let sd = 1; sd < 60; sd++) { const k = S.newGame({ rules: 2, seed: sd, ai: [null, null], start: 0 }); for (let s = 0; s < 2; s++) { let n = 0; for (const c of k.p[s].hand) if (C[c].t === 'Land') n++; if (k.p[s].mull === 0 || k.p[s].mull === 2) { if (k.phase === 'mull' || true) t('mulligan offered exactly on 0,1,6,7 lands (seed ' + sd + ')', ex.indexOf(n) < 0 || k.p[s].mull === 1); } } }
   // starting player does not draw on turn 1
   const k = S.newGame({ seed: 12, ai: [null, null], start: 1 });
-  for (let s = 0; s < 2; s++) if (k.p[s].mull === 1) S.apply(k, { t: 'm', r: 0 }, s);
+  while (k.phase === 'mull') S.apply(k, { t: 'm', r: 0 }, S.actor(k));
   eq('turn 1 belongs to the starter', k.cur, 1); eq('starter has 7 cards', k.p[1].hand.length, 7);
   A(k, { t: 'e' }); eq('second player draws', k.p[0].hand.length, 8);
 }
@@ -243,6 +243,7 @@ for (const f of ['SE', 'CD']) {
   }
   eq('foreign code names its game', S.decodeReplayWhy('CS8.abc.def').href, '../conquering-settlers/');
   eq('col strat code', S.decodeReplayWhy('ST2.abc.def').href, '../col-strat/');
+  t('a code from rules 2 is welcome', !!S.decodeReplay(require('./rules2.json')[0].code));
   eq('castle storm code', S.decodeReplayWhy('SC6.abc.def').href, '../castle-storm/');
   eq('cultivation secrets code', S.decodeReplayWhy('CU1.abc.def').href, '../cultivation-secrets/');
   t('older rules version named', /older rules/.test(S.decodeReplayWhy('SK1.1.SECD.-n.r.x.0.').err));
@@ -262,6 +263,49 @@ for (const f of ['SE', 'CD']) {
   // the computer never does anything while it is the human's decision
   const g = S.newGame({ seed: 5, ai: [null, 'normal'], start: 0 }); for (let s = 0; s < 2; s++) if (g.p[s].mull === 1 && s === 0) S.apply(g, { t: 'm', r: 0 }, 0);
   const h0 = S.hash(g); for (let i = 0; i < 200; i++) S.tick(g); t('computer waits for the human (only ticks pass)', g.cur === 0 && g.turn === 1 || S.actor(g) !== 1);
+}
+// ---------- rules 3: new hands, two sets of rules side by side, a fair hard computer ----------
+{
+  const lands = h => h.filter(c => C[c].t === 'Land').length;
+  let offered = 0, good = 0, few = 0; const N = 4000;
+  for (let sd = 0; sd < N; sd++) {
+    const g = S.newGame({ seed: 7000 + sd, ai: [null, null], start: 0 }); if (g.p[0].mull === 1 && g.p[1].mull === 1) offered++;
+    const redraw = lands(g.p[0].hand) < 3 || lands(g.p[0].hand) > 4; S.act(g, { t: 'm', r: redraw ? 1 : 0 }, 0); S.act(g, { t: 'm', r: 0 }, 1);
+    const p = g.p[0]; if (lands(p.hand) === 3 || lands(p.hand) === 4) good++;
+    if (lands(p.hand.concat(p.deck.slice(-4))) <= 3) few++;
+  }
+  eq('every match offers both players a new hand', offered, N); eq('a new hand has 3 or 4 lands', good, N);
+  t('at most 9 percent of starts have 3 lands or fewer in 11 cards (' + (100 * few / N).toFixed(1) + ')', few / N <= .09);
+  const g = S.newGame({ seed: 3, ai: [null, null], start: 0 }); S.act(g, { t: 'm', r: 1 }, 0); t('only one new hand', S.check(g, { t: 'm', r: 1 }, 0) !== null);
+  eq('40 cards after a new hand', g.p[0].hand.length + g.p[0].deck.length, 40);
+}
+{
+  // matches frozen under rules 2: same end, to the last bit; one saved in the middle goes on under its own rules
+  const old = require('./rules2.json'); let same = 0, back = 0, kept = 0, open = 0;
+  for (const o of old) {
+    const rp = S.decodeReplay(o.code); if (!rp) continue;
+    const r = S.resume(rp); let n = 0;
+    if (S.hash(r.g) === o.hash && S.score(r.g) === o.score) same++;
+    if (S.encodeReplay(r.g, 'Old Game') === o.code) back++;
+    if (!o.over) { open++; r.g.ai[0] = 'normal'; while (!r.g.over && n++ < 100000) S.tick(r.g); if (r.g.over && r.g.v === 'rules 2' && !r.g.rules) kept++; }
+  }
+  eq('matches of rules 2 end as they did', same, old.length); eq('their codes stay the same', back, old.length); eq('saved ones go on under rules 2', kept, open);
+}
+{
+  // the hard computer may only use what a person at the table knows: other hidden cards must not change its choice
+  let asked = 0, equal = 0, broken = 0;
+  for (let sd = 1; sd <= 8; sd++) {
+    const g = S.newGame({ seed: sd * 13, ai: ['hard', 'normal'], decks: sd & 1 ? ['SE', 'CD'] : ['CD', 'SE'], start: 0 }); let n = 0;
+    while (!g.over && n++ < 100000 && asked < 400) {
+      if (S.actor(g) === 0 && g.phase !== 'mull' && g.tick + 1 >= g.aiAt) {
+        const before = S.hash(g), a = JSON.stringify(S.aiAction(g, 0)); if (S.hash(g) !== before) broken++;
+        const c = JSON.parse(JSON.stringify(g)), q = c.p[1], pool = q.hand.concat(q.deck).reverse(); q.hand = pool.splice(0, q.hand.length); q.deck = pool; c.p[0].deck.reverse(); c.rs ^= 12345; c.seed ^= 999;
+        asked++; if (JSON.stringify(S.aiAction(c, 0)) === a) equal++;
+      }
+      S.tick(g);
+    }
+  }
+  t('hard computer was asked often enough', asked > 60, asked); eq('hard computer does not look at hidden cards', equal, asked); eq('thinking changes nothing on the table', broken, 0);
 }
 // ---------- score ----------
 {

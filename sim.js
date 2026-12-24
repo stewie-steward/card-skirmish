@@ -4,7 +4,10 @@
    human actions only. */
 (function (root) {
   'use strict';
-  const VERSION = 'rules 2', CODE = 'SK2', DT = 0.1;
+  // Two sets of rules live side by side: a match keeps the rules it was started with, in its save and in its replay code.
+  // rules 3: every first hand may be changed once and the new hand has the land share of its deck; the hard computer plans ahead.
+  const RULES = 3, VERSION = 'rules ' + RULES, CODE = 'SK' + RULES, DT = 0.1;
+  const rulesOf = g => g.rules || 2;      // rules 2 matches have no such field, so their state stays the same to the last bit
   const PACE = 7;                 // ticks between two computer actions (0.7 s)
   const LIFE = 20, HAND = 7;
 
@@ -102,19 +105,35 @@
     const decks = opts.decks || (opts.deck === 'CD' ? ['CD', 'SE'] : ['SE', 'CD']);
     const diff = opts.difficulty || 'normal';
     const ai = opts.ai || [null, diff];
-    const g = { v: VERSION, seed, rs: seed, tick: 0, turn: 0, cur: -1, phase: 'mull', decks, diff, ai, p: [], uid: 1, log: [], ev: [], evn: 0, over: false, winner: -1,
+    const old = opts.rules === 2;
+    const g = { v: old ? 'rules 2' : VERSION, seed, rs: seed, tick: 0, turn: 0, cur: -1, phase: 'mull', decks, diff, ai, p: [], uid: 1, log: [], ev: [], evn: 0, over: false, winner: -1,
       first: 0, landPlayed: false, attacked: false, noAtk: false, combat: null, aiAt: PACE, ts: [0, 0], opts: { decks, diff, ai, start: opts.start == null ? -1 : opts.start } };
+    if (!old) g.rules = RULES;
     g.first = opts.start != null && opts.start >= 0 ? opts.start : rint(g, 2);
     for (let s = 0; s < 2; s++) {
       const p = { f: decks[s], life: LIFE, deck: shuffle(g, DECKS[decks[s]].slice()), hand: [], lands: [], units: [], grave: [], mull: 0, dealt: 0 };
       for (let i = 0; i < HAND; i++) p.hand.push(p.deck.pop());
       g.p.push(p);
     }
-    for (let s = 0; s < 2; s++) { const n = landCount(g, s); g.p[s].mull = (n === 0 || n === 1 || n === 6 || n === 7) ? 1 : 2; }
+    for (let s = 0; s < 2; s++) { const n = landCount(g, s); g.p[s].mull = (!old || n === 0 || n === 1 || n === 6 || n === 7) ? 1 : 2; }
     advanceMull(g);
     return g;
   }
   function landCount(g, s) { let n = 0; for (const c of g.p[s].hand) if (CARDS[c].t === 'Land') n++; return n; }
+  // rules 3: a new hand holds as many lands as the deck has on average, or one more (16 lands in 40 cards: 3 or 4)
+  function handLands(g, s) {
+    const all = g.p[s].hand.concat(g.p[s].deck); let n = 0; for (const c of all) if (CARDS[c].t === 'Land') n++;
+    return Math.round(HAND * n / all.length);
+  }
+  function newHand(g, s) {
+    const p = g.p[s], want = handLands(g, s);
+    for (let n = 0; n < 200; n++) {
+      for (const c of p.hand) p.deck.push(c);
+      p.hand = []; shuffle(g, p.deck);
+      for (let i = 0; i < HAND; i++) p.hand.push(p.deck.pop());
+      const l = landCount(g, s); if (rulesOf(g) < 3 || l === want || l === want + 1) return;
+    }
+  }
   function advanceMull(g) {
     if (g.p[0].mull === 1 || g.p[1].mull === 1) return;
     g.phase = 'main'; g.cur = g.first;
@@ -234,11 +253,7 @@
     const p = g.p[s], q = g.p[opp(s)];
     switch (a.t) {
       case 'm':
-        if (a.r) {
-          for (const c of p.hand) p.deck.push(c);
-          p.hand = []; shuffle(g, p.deck);
-          for (let i = 0; i < HAND; i++) p.hand.push(p.deck.pop());
-        }
+        if (a.r) newHand(g, s);
         p.mull = 2; ev(g, { k: 'mull', s, r: a.r ? 1 : 0 });
         advanceMull(g);
         break;
@@ -316,7 +331,11 @@
   const PAR = { easy: { lenient: 2, margin: 0, chumpLife: 0, lowLife: 4, strike: 0, barrage: 99 }, normal: { lenient: 2, margin: 0, chumpLife: 0, lowLife: 4, strike: 5, barrage: 8 }, hard: { lenient: 2, margin: 0, chumpLife: 0, lowLife: 4, strike: 5, barrage: 8 } };
   const cost = u => CARDS[u.c].c;
   function value(u) { const c = CARDS[u.c]; let v = c.c * 2 + c.a + c.d; if (has(c, 'air')) v += 2; if (has(c, 'snipe')) v += 3; if (has(c, 'aa')) v += 1; return v; }
-  function aiMulligan(g, s) { return { t: 'm', r: 1 }; }
+  function aiMulligan(g, s) {
+    if (rulesOf(g) < 3) return { t: 'm', r: 1 };
+    const l = landCount(g, s), want = handLands(g, s);
+    return { t: 'm', r: l < want || l > want + 1 ? 1 : 0 };
+  }
 
   function mine(g, s) { return g.p[s].units; }
   function potentialBlockers(g, defSlot, att) { return g.p[defSlot].units.filter(b => b.ready && canBlock(b, att)); }
@@ -523,7 +542,6 @@
     const ordered = units.slice().sort((x, y) => y.card.c - x.card.c || (value({ c: y.c }) - value({ c: x.c })));
     if (level === 'easy') { for (let i = ordered.length - 1; i > 0; i--) { const j = rint(g, i + 1), t = ordered[i]; ordered[i] = ordered[j]; ordered[j] = t; } }
     for (const h of ordered) {
-      if (false) continue;   // deploy after combat
       return { t: 'p', i: h.i, tg: deployTarget(g, s, h.card) };
     }
     // snipe
@@ -541,9 +559,97 @@
     }
     return { t: 'e' };
   }
+
+  // ---------- hard level, rules 3: think the turn through ----------
+  // For every move it considers, the computer plays the match on a few times on a copy (both sides by the simple rules of the normal
+  // level) and takes the move with the best average. It knows what a person at the table knows: the table, its own hand and the two
+  // deck lists. The opponent's hand and both decks are dealt anew at random from the cards not seen yet, for every trial.
+  const THINK = { tries: 10, turns: 5, cands: 14 };
+  const ORDER = Object.keys(CARDS);
+  function tableCopy(g) {
+    const u = x => ({ u: x.u, c: x.c, own: x.own, ready: x.ready, sick: x.sick, dmg: x.dmg, ba: x.ba, bd: x.bd });
+    const p = q => ({ f: q.f, life: q.life, deck: q.deck.slice(), hand: q.hand.slice(), lands: q.lands.map(l => ({ u: l.u, c: l.c, ready: l.ready })), units: q.units.map(u), grave: [], mull: q.mull, dealt: 0 });
+    return { v: g.v, rules: g.rules, seed: 0, rs: 1, tick: 0, turn: g.turn, cur: g.cur, phase: g.phase, decks: g.decks, diff: g.diff, ai: ['normal', 'normal'], p: [p(g.p[0]), p(g.p[1])], uid: g.uid, log: [], ev: [], evn: 0, over: g.over, winner: g.winner,
+      first: g.first, landPlayed: g.landPlayed, attacked: g.attacked, noAtk: g.noAtk, combat: g.combat ? { ids: g.combat.ids.slice() } : null, aiAt: 0, ts: g.ts.slice(), opts: g.opts };
+  }
+  function deal(g, s, seed) {                  // hidden cards at random: sorted first, so that the real order can have no influence
+    const c = tableCopy(g), r = mulberry32(seed), sort = a => a.sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
+    const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const me = c.p[s], op = c.p[opp(s)], n = op.hand.length;
+    me.deck = mix(sort(me.deck)); const pool = mix(sort(op.hand.concat(op.deck))); op.hand = pool.splice(0, n); op.deck = pool;
+    return c;
+  }
+  function worth(c, s) {                       // how good a table is for side s, from 0 (lost) to 1 (won)
+    if (c.over) return c.winner === s ? 1 : 0;
+    const me = c.p[s], op = c.p[opp(s)]; let e = 0;
+    for (const u of me.units) e += value(u) - u.dmg; for (const u of op.units) e -= value(u) - u.dmg;
+    e += me.life - op.life + 2.5 * (me.hand.length - op.hand.length);
+    return .5 + .5 * e / (Math.abs(e) + 14);
+  }
+  function playOn(c, a, s) {
+    if (apply(c, a, s)) return -1;
+    const end = c.turn + THINK.turns; let n = 0;
+    while (!c.over && c.turn < end && n++ < 400) {
+      const w = actor(c), b = c.phase === 'block' ? aiBlock(c, w, 'normal') : aiMain(c, w, 'normal');
+      if (apply(c, b, w)) apply(c, c.phase === 'block' ? { t: 'b', pairs: [] } : { t: 'e' }, w);
+    }
+    return worth(c, s);
+  }
+  function bestOf(g, s, cands) {
+    const list = [], seen = {};
+    for (const a of cands) { const k = JSON.stringify(a); if (a && !seen[k] && !check(g, a, s)) { seen[k] = 1; list.push({ a, sum: 0 }); } }
+    if (list.length < 2) return list.length ? list[0].a : null;
+    const seed = Math.imul(g.turn + 1, 7919) ^ Math.imul(g.evn + 1, 104729);
+    let left = list.slice(0, THINK.cands);
+    for (let i = 0; i < THINK.tries; i++) {
+      const base = deal(g, s, seed + i * 31337);
+      for (const x of left) x.sum += playOn(tableCopy(base), x.a, s);
+      if (i === (THINK.tries >> 1) - 1 && left.length > 4) left = left.slice().sort((x, y) => y.sum - x.sum).slice(0, 4);   // only the best go on
+    }
+    let best = left[0]; for (const x of left) if (x.sum > best.sum + 1e-9) best = x;
+    return best.a;
+  }
+  function attackSets(g, s, keep) {            // the most promising sets of attackers by the picture right after the fight
+    const can = g.p[s].units.filter(u => canAttack(g, u)).sort((x, y) => value(y) - value(x)), n = Math.min(can.length, 6), r = [];
+    for (let m = 1; m < (1 << n); m++) {
+      const ids = []; for (let i = 0; i < n; i++) if (m & (1 << i)) ids.push(can[i].u);
+      const c = tableCopy(g); if (apply(c, { t: 'a', ids }, s)) continue;
+      if (c.phase === 'block' && !c.over) apply(c, aiBlock(c, opp(s), 'normal'), opp(s));
+      r.push({ a: { t: 'a', ids }, e: evalTable(c, s) });
+    }
+    r.sort((x, y) => y.e - x.e); const out = r.slice(0, keep).map(x => x.a); if (can.length > 1) out.push({ t: 'a', ids: can.map(u => u.u) });
+    return out;
+  }
+  function aiHard3(g, s) {
+    const me = g.p[s], op = g.p[opp(s)];
+    if (g.phase === 'block') {
+      const c = [aiBlock(g, s, 'normal'), aiBlockHard(g, s), { t: 'b', pairs: [] }], base = c[1].pairs, bl = me.units.filter(b => b.ready);
+      for (const b of bl) for (const id of g.combat.ids) c.push({ t: 'b', pairs: base.filter(x => x[0] !== b.u && x[1] !== id).concat([[b.u, id]]) });
+      for (const x of base) c.push({ t: 'b', pairs: base.filter(y => y !== x) });
+      return bestOf(g, s, c) || c[0];
+    }
+    const plain = aiMain(g, s, 'normal');
+    if (plain.t === 'l') return plain;
+    const c = [plain], pre = !g.attacked && !g.noAtk, got = {};
+    if (pre) { for (const a of attackSets(g, s, 4)) c.push(a); c.push({ t: 'n' }); }
+    me.hand.forEach((id, i) => {
+      const card = CARDS[id]; if (got[id] || card.t === 'Land' || readyLands(g, s, card.f) < card.c) return; got[id] = 1;
+      if (!needsTarget(card)) { c.push({ t: 'p', i }); return; }
+      const ts = targetsFor(g, s, card, false).map(t => findUnit(g, t.u)).filter(f => f.s !== s).sort((x, y) => value(y.u) - value(x.u)).slice(0, 4);
+      for (const f of ts) c.push({ t: 'p', i, tg: { u: f.u.u } });
+      if (card.t === 'Unit') c.push({ t: 'p', i });
+    });
+    for (const u of me.units) if (has(CARDS[u.c], 'snipe') && u.ready && !u.sick) {
+      c.push({ t: 's', u: u.u, tg: { p: 1 } }); for (const e of op.units) if (uD(g, e) - e.dmg <= 2) c.push({ t: 's', u: u.u, tg: { u: e.u } });
+      break;
+    }
+    if (!pre) c.push({ t: 'e' });
+    return bestOf(g, s, c) || plain;
+  }
   function aiAction(g, s) {
     const level = g.ai[s] || 'normal';
     if (g.phase === 'mull') return aiMulligan(g, s);
+    if (level === 'hard' && rulesOf(g) >= 3) return aiHard3(g, s);
     if (g.phase === 'block') return level === 'hard' ? aiBlockHard(g, s) : aiBlock(g, s, level);
     const a = aiMain(g, s, level);
     return a;
@@ -607,7 +713,7 @@
   function encodeReplay(g, name) {
     const o = g.opts;
     const nm = encodeURIComponent(String(name || '').slice(0, 12)).replace(/\./g, '%2E');
-    const head = [CODE, g.seed.toString(36), o.decks.join(''), (o.ai[0] ? o.ai[0][0] : '-') + (o.ai[1] ? o.ai[1][0] : '-'), o.start < 0 ? 'r' : o.start, nm, g.tick.toString(36)];
+    const head = ['SK' + rulesOf(g), g.seed.toString(36), o.decks.join(''), (o.ai[0] ? o.ai[0][0] : '-') + (o.ai[1] ? o.ai[1][0] : '-'), o.start < 0 ? 'r' : o.start, nm, g.tick.toString(36)];
     let last = 0;
     const acts = g.log.filter(e => e[2].t !== 'n').map(e => { const dt = e[0] - last; last = e[0]; return dt.toString(36) + ':' + e[1] + ':' + encAct(e[2]); });
     return head.join('.') + '.' + acts.join(',');
@@ -620,7 +726,7 @@
       const sib = { CS: ['conquering-settlers', 'Conquering Settlers'], ST: ['col-strat', 'Col Strat'], SC: ['castle-storm', 'Castle Storm'], CU: ['cultivation-secrets', 'Cultivation Secrets'] }[pre[1]];
       return sib ? { err: 'This is a ' + sib[1] + ' code. Open it in that game.', href: '../' + sib[0] + '/', hrefText: 'Open ' + sib[1] } : { err: 'Unknown replay code.' };
     }
-    if (pre[0] !== CODE + '.') return { err: 'This code is from an older rules version (' + pre[1] + pre[2] + '); it cannot be replayed with ' + VERSION + '.' };
+    if (pre[0] !== CODE + '.' && pre[0] !== 'SK2.') return { err: 'This code is from an older rules version (' + pre[1] + pre[2] + '); it cannot be replayed with ' + VERSION + '.' };
     const f = code.split('.');
     if (f.length !== 8) return { err: 'The code is damaged (wrong number of parts).' };
     try {
@@ -639,17 +745,24 @@
         acts.push([t, +m[2], a]);
       }
       const diff = ai[1] || ai[0] || 'normal';
-      return { rp: { seed: seed >>> 0, decks, ai, start, diff, name: decodeURIComponent(f[5]), acts, end } };
+      return { rp: { rules: +pre[2], seed: seed >>> 0, decks, ai, start, diff, name: decodeURIComponent(f[5]), acts, end } };
     } catch (e) { return { err: 'The code is damaged.' }; }
   }
   function decodeReplay(code) { try { return decodeReplayWhy(code).rp || null; } catch (e) { return null; } }
   function newReplay(rp) {
-    return { g: newGame({ seed: rp.seed, decks: rp.decks, ai: rp.ai, difficulty: rp.diff, start: rp.start }), rp, i: 0 };
+    return { g: newGame({ rules: rp.rules, seed: rp.seed, decks: rp.decks, ai: rp.ai, difficulty: rp.diff, start: rp.start }), rp, i: 0 };
   }
   function replayTick(r) {
     const g = r.g;
     while (r.i < r.rp.acts.length && r.rp.acts[r.i][0] <= g.tick) { const e = r.rp.acts[r.i++]; if (!apply(g, e[2], e[1])) g.log.push([g.tick, e[1], e[2]]); }
     tick(g);
+  }
+  // rebuild a saved match from its code: every tick up to the end, then the moves made in that very moment
+  function resume(rp) {
+    const r = newReplay(rp); let n = 0;
+    while (r.g.tick < rp.end && !r.g.over && n++ < 2000000) replayTick(r);
+    while (r.i < rp.acts.length && rp.acts[r.i][0] <= r.g.tick) { const e = rp.acts[r.i++]; if (!apply(r.g, e[2], e[1])) r.g.log.push([r.g.tick, e[1], e[2]]); }
+    return r;
   }
 
   // information for the screen
@@ -664,7 +777,7 @@
     return null;
   }
 
-  const api = { VERSION, CODE, DT, PACE, LIFE, CARDS, DECKS, FACTIONS, SUPPLY, DIFFS, newGame, tick, act, apply, check, score, hash, mulberry32, encodeReplay, decodeReplay, decodeReplayWhy, newReplay, replayTick,
+  const api = { RULES, VERSION, CODE, rulesOf, THINK, handLands, DT, PACE, LIFE, CARDS, DECKS, FACTIONS, SUPPLY, DIFFS, newGame, tick, act, apply, check, score, hash, mulberry32, encodeReplay, decodeReplay, decodeReplayWhy, newReplay, replayTick, resume,
     actor, targetsFor, needsTarget, canPlay, canAttack, canBlock, readyLands, findUnit, uA, uD, secs, humanSlot, has, aiAction };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sim = api;
 })(typeof self !== 'undefined' ? self : this);
