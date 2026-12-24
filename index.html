@@ -200,10 +200,112 @@
   body.painted #logline { background:rgba(8,5,3,.62); }
   body.painted .card:not(.ex):not(.die) { animation-duration:.35s; }
   body.painted #hand .card { transition:transform .15s; }
+  /* ---------- Samurai and Future samurai (scene.js): painted battlefield, units as figures ---------- */
+  #scene { position:fixed; inset:0; width:100%; height:100%; display:none; pointer-events:none; }
+  #atmo { position:fixed; inset:0; pointer-events:none; overflow:hidden; display:none; }
+  #atmo.th-samurai,#atmo.th-future { display:block; }
+  #atmo::before { content:''; position:absolute; top:0; bottom:0; left:0; width:200%; background-size:50% 100% !important; background-repeat:repeat-x !important; will-change:transform; animation:drift 90s linear infinite; }
+  #atmo.th-samurai::before { background:radial-gradient(34% 16% at 26% 30%,rgba(40,18,4,.30),transparent 70%),radial-gradient(30% 13% at 62% 66%,rgba(40,18,4,.26),transparent 70%),radial-gradient(26% 12% at 74% 14%,rgba(40,18,4,.22),transparent 70%); }
+  #atmo.th-future::before { background:radial-gradient(36% 9% at 30% 44%,rgba(120,210,255,.11),transparent 70%),radial-gradient(30% 8% at 66% 20%,rgba(120,210,255,.08),transparent 70%),radial-gradient(34% 9% at 60% 72%,rgba(255,90,140,.07),transparent 70%); animation-duration:60s; }
+  @keyframes drift { from { transform:translate3d(0,0,0); } to { transform:translate3d(-50%,0,0); } }
+  body.th-samurai { --bg:#1b120b; --text:#f6ead0; --muted:#cbb58c; --accent:#f2cf6b; --line:#c9a24a; --danger:#ff7a5a; --ok:#a8e8b8; --gold:#ffd77a; --pan:linear-gradient(#2c1a10,#120a06); --pline:rgba(214,170,84,.75); --font:Georgia,'Times New Roman',serif; --tk:rgba(255,215,140,.85); }
+  body.th-future { --bg:#03080d; --text:#eafcff; --muted:#8fc4cc; --accent:#5ff3ff; --line:#5ff3ff; --danger:#ff4a6a; --ok:#7dffcf; --gold:#ffe07a; --pan:linear-gradient(rgba(16,34,46,.92),rgba(4,10,16,.92)); --pline:rgba(95,243,255,.7); --font:system-ui,'Segoe UI',Roboto,sans-serif; --tk:rgba(95,243,255,.85); }
+  body.scene { background:var(--bg); }
+  /* chrome */
+  body.scene .ib,body.scene .btn { background:var(--pan); box-shadow:inset 0 0 0 1.5px var(--pline),0 3px 8px rgba(0,0,0,.55); color:var(--text); font-family:var(--font); }
+  body.th-samurai .ib,body.th-samurai .btn { clip-path:none; border-radius:5px; letter-spacing:.06em; }
+  body.th-samurai .btn.go { background:linear-gradient(#8e1a22,#4a0a10); color:#ffe9b8; box-shadow:inset 0 0 0 1.5px #e2b85a,0 3px 8px rgba(0,0,0,.6); }
+  body.th-samurai .btn.ok { color:#ffe9b8; }
+  body.th-samurai .btn.glow { background:linear-gradient(#b22a2a,#6a1014); color:#fff3d0; box-shadow:inset 0 0 0 1.5px #ffd77a; animation:samglow 1.2s infinite; }
+  @keyframes samglow { 0%,100% { filter:drop-shadow(0 0 2px #ffb04a); } 50% { filter:drop-shadow(0 0 11px #ffb04a) brightness(1.15); } }
+  body.th-future .btn,body.th-future .ib { box-shadow:inset 0 0 0 1px var(--pline),inset 0 0 14px rgba(95,243,255,.18),0 0 10px rgba(0,0,0,.6); text-shadow:0 0 6px rgba(95,243,255,.5); }
+  body.th-future .btn.go { color:#fff; background:linear-gradient(rgba(10,90,110,.95),rgba(4,30,40,.95)); }
+  body.th-future .btn.glow { color:#03130c; background:var(--ok); text-shadow:none; }
+  body.scene .btn:disabled { opacity:.5; }
+  body.scene #turnInfo,body.scene #oppInfo,body.scene #status,body.scene .ov h1,body.scene .steps i,body.scene #logline,body.scene .lands .cnt,body.scene #bar .info,body.scene #helpTx,body.scene #logbox { font-family:var(--font); }
+  body.scene #logline { color:var(--muted); font-size:11.5px; }
+  body.scene #turnInfo b,body.scene .ov h1 { text-shadow:0 2px 6px #000; }
+  body.th-samurai .ov h1 { color:var(--gold); letter-spacing:.1em; }
+  body.scene #status { text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.8); }
+  body.scene .steps i { box-shadow:inset 0 0 0 1px var(--pline); background:rgba(0,0,0,.45); }
+  body.scene .steps i.on { box-shadow:inset 0 0 0 1px var(--ok); }
+  body.scene #logline { background:var(--pan); box-shadow:inset 0 0 0 1px var(--pline); opacity:.94; }
+  body.scene #logline .lb { color:var(--accent); box-shadow:inset 0 0 0 1px var(--pline); }
+  body.th-samurai #logline { border-radius:4px; }
+  body.scene #oppInfo { background:linear-gradient(90deg,rgba(0,0,0,.62),rgba(0,0,0,.25) 70%,transparent); padding:2px 6px 2px 0; text-shadow:0 1px 3px #000; }
+  body.scene .life,body.scene #oppInfo .life,body.scene .lands .lifebox .life { color:#fff; background:linear-gradient(#a3202a,#4a080e); box-shadow:inset 0 0 0 1.5px var(--tk),0 2px 6px rgba(0,0,0,.7); font-family:var(--font); }
+  body.th-future .life,body.th-future #oppInfo .life,body.th-future .lands .lifebox .life { background:linear-gradient(rgba(150,14,40,.9),rgba(40,4,12,.92)); box-shadow:inset 0 0 0 1px #ff5a7a,0 0 10px rgba(255,60,90,.45); }
+  body.scene .life.flash,body.scene #oppInfo .life.flash,body.scene .lands .lifebox .life.flash { background:#ff4a3a; }
+  body.scene .lands .cnt { color:var(--text); text-shadow:0 1px 3px #000,0 0 6px #000; }
+  body.scene .ov { background:rgba(8,5,3,.86); }
+  body.th-future .ov { background:rgba(2,8,14,.88); }
+  body.scene #toast div { background:var(--pan); border-color:var(--pline); font-family:var(--font); }
+  body.th-samurai #toast div { clip-path:none; border-radius:5px; }
+  /* battle lines: the painted ground shows through */
+  body.scene .row,body.scene .row.opp { background:none; box-shadow:none; clip-path:none; }
+  body.scene .row .empty { color:var(--text); opacity:.55; text-shadow:0 1px 3px #000; font-family:var(--font); font-style:italic; }
+  body.scene .zone.drop { outline:2px dashed var(--gold); outline-offset:-2px; background:rgba(255,215,120,.06); }
+  /* card frames: one per faction and look */
+  body.scene .card { --fr:#222; --bar:#111; --bt:#f6ead0; --plate:#f3e6c8; --pt:#22160a; background:var(--fr); padding:3px; gap:0; box-shadow:0 4px 10px rgba(0,0,0,.75); }
+  body.th-samurai .card { --fr:linear-gradient(155deg,#4a3c34,#0c0806 32%,#2a1c16 58%,#050302); --bar:linear-gradient(#1a0e0a,#0a0504); --bt:#f0d590; box-shadow:inset 0 0 0 1.5px #8e1a22,0 4px 10px rgba(0,0,0,.75); }
+  body.th-samurai .card.f-CD { --fr:linear-gradient(155deg,#fff0b0,#a8740c 30%,#f0c860 55%,#6b4a10); --bar:linear-gradient(#0f5a44,#063426); --bt:#ffe9a8; box-shadow:inset 0 0 0 1.5px #0f5a44,0 4px 10px rgba(0,0,0,.75); }
+  body.th-future .card { --fr:linear-gradient(155deg,#ffffff,#b9cdd9 30%,#eef7fb 55%,#7f98a8); --bar:linear-gradient(#0e1c26,#050b10); --bt:#9ff6ff; box-shadow:inset 0 0 0 1px #5ff3ff,0 0 8px rgba(95,243,255,.25),0 4px 10px rgba(0,0,0,.75); }
+  body.th-future .card.f-CD { --fr:linear-gradient(155deg,#3a3034,#060405 35%,#241a1c 60%,#000); --bar:linear-gradient(#1a0a0c,#050203); --bt:#ffd77a; box-shadow:inset 0 0 0 1px #d9a521,0 0 8px rgba(255,42,60,.3),0 4px 10px rgba(0,0,0,.75); }
+  body.scene .card .nm { background:var(--bar); color:var(--bt); border-radius:4px 4px 0 0; font-family:var(--font); text-shadow:0 1px 2px #000; }
+  body.scene .card .art { border-radius:0 0 4px 4px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.6); background:#111; }
+  body.scene .card .cost { filter:drop-shadow(0 2px 3px rgba(0,0,0,.8)); top:-2px; right:-2px; }
+  body.scene .card .st { font-family:var(--font); right:-1px; bottom:-1px; line-height:19px; padding:0 6px; box-shadow:0 2px 5px rgba(0,0,0,.8); }
+  body.th-samurai .card .st { background:radial-gradient(circle at 35% 30%,#fff6dc,#d8bd84 60%,#8a6a34); color:#1c1002; border:1px solid #6a4a1a; }
+  body.th-future .card .st { background:linear-gradient(#152a36,#050c12); color:#fff; border:1px solid #5ff3ff; }
+  body.th-future .card.f-CD .st { border-color:#ff3a52; }
+  body.th-future .card .st .up { color:#7dffcf; } body.th-future .card .st .dn { color:#ff6a80; }
+  body.scene .card.full .ty,body.scene .card.full .tx { background:var(--plate); color:var(--pt); }
+  body.th-future .card.full .ty,body.th-future .card.full .tx { --plate:linear-gradient(#0f1c24,#070e14); --pt:#dff8ff; }
+  body.th-future .card.full .tx .fl { color:#8fb8c4; }
+  body.scene .card.full .nm { border-radius:6px 6px 0 0; }
+  body.scene .card.full .ty,body.scene .card.full .tx,body.scene #pvNote { font-family:var(--font); }
+  body.scene .card.play { box-shadow:0 0 0 2px var(--ok),0 0 12px var(--ok),0 4px 10px rgba(0,0,0,.6); }
+  body.scene .card.can { box-shadow:0 0 0 2px var(--accent),0 0 12px var(--accent); }
+  body.scene .card.sel,body.scene .card.tg { box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold); }
+  body.scene .ld { background:var(--fr); --fr:linear-gradient(155deg,#4a3c34,#0c0806 40%,#2a1c16); box-shadow:inset 0 0 0 1px #8e1a22,0 2px 5px rgba(0,0,0,.8); }
+  body.scene .ld.f-CD { --fr:linear-gradient(155deg,#fff0b0,#a8740c 40%,#f0c860); box-shadow:inset 0 0 0 1px #0f5a44,0 2px 5px rgba(0,0,0,.8); }
+  body.th-future .ld { --fr:linear-gradient(155deg,#fff,#9fb6c4 45%,#eef7fb); box-shadow:inset 0 0 0 1px #5ff3ff,0 2px 5px rgba(0,0,0,.8); }
+  body.th-future .ld.f-CD { --fr:linear-gradient(155deg,#3a3034,#060405 45%,#241a1c); box-shadow:inset 0 0 0 1px #d9a521,0 2px 5px rgba(0,0,0,.8); }
+  /* units on the table: figures standing on the battle line (same box as the card, so taps and drags do not change) */
+  body.scene .card.tok { background:none; box-shadow:none; padding:0; border-radius:0; --ring:transparent; --rim:transparent; }
+  body.scene .card.tok.can,body.scene .card.tok.sel,body.scene .card.tok.tg,body.scene .card.tok.atk,body.scene .card.tok.cur,body.scene .card.tok.over { --rim:rgba(0,0,0,.55); }
+  body.scene .card.tok .nm,body.scene .card.tok .cost { display:none; }
+  body.scene .card.tok .art { position:absolute; inset:0; background:none; box-shadow:none; overflow:visible; border-radius:0; }
+  body.scene .card.tok .art img.fg { position:absolute; left:-10%; width:120%; bottom:3%; height:100%; object-fit:contain; object-position:50% 100%; z-index:1; }
+  body.scene .card.tok::before { content:''; position:absolute; left:2%; right:2%; bottom:-1%; height:24%; border-radius:50%; background:radial-gradient(closest-side,transparent 46%,var(--rim) 54%,var(--ring) 62%,var(--ring) 72%,transparent 90%); z-index:0; }
+  body.scene .card.tok.air::before { background:radial-gradient(closest-side,var(--ring),transparent); }
+  body.scene .card.tok.air.can::before,body.scene .card.tok.air.sel::before,body.scene .card.tok.air.tg::before,body.scene .card.tok.air.atk::before,body.scene .card.tok.air.cur::before,body.scene .card.tok.air.over::before { background:radial-gradient(closest-side,rgba(0,0,0,.45) 40%,var(--rim) 50%,var(--ring) 60%,var(--ring) 70%,transparent 90%); }
+  body.scene .card.tok.air { --ring:rgba(0,0,0,.5); }
+  body.scene .card.tok.air .art img.fg { height:80%; bottom:22%; animation:bob 3.2s ease-in-out infinite; }
+  body.scene .card.tok.air:nth-child(2n) .art img.fg { animation-delay:-1.6s; }
+  @keyframes bob { 50% { transform:translateY(-5%); } }
+  body.scene .card.tok.can { box-shadow:none; --ring:rgba(95,243,255,.8); }
+  body.th-samurai .card.tok.can { --ring:rgba(150,255,200,.95); }
+  body.scene .card.tok.sel,body.scene .card.tok.tg { box-shadow:none; --ring:rgba(255,215,90,.95); }
+  body.scene .card.tok.sel .fg,body.scene .card.tok.tg .fg { filter:drop-shadow(0 0 4px var(--gold)); }
+  body.scene .card.tok.atk { box-shadow:none; --ring:rgba(255,70,50,.9); }
+  body.scene .card.tok.atk .fg { filter:drop-shadow(0 0 4px #ff4a3a); }
+  body.scene .card.tok.cur { --ring:rgba(255,255,255,.7); }
+  body.scene .card.tok .art { transition:transform .25s ease-out; }
+  body.scene #meRow .card.tok.atk .art { transform:translateY(-4%); } body.scene #oppRow .card.tok.atk .art { transform:translateY(4%); }
+  body.scene .card.tok.over { box-shadow:none !important; --ring:var(--gold); }
+  body.scene .card.tok.ex { transform:scale(.93); filter:grayscale(.6) brightness(.62); }
+  body.scene .card.tok .kw { top:0; bottom:auto; left:0; right:0; z-index:2; }
+  body.scene .card.tok .kw i { font-size:7px; padding:0 2px; }
+  body.scene .card.tok .st { z-index:2; right:0; bottom:0; font-size:12px; line-height:17px; padding:0 5px; }
+  body.scene .card.tok.sick::after { z-index:2; top:auto; bottom:2px; left:0; }
+  body.scene .card.tok .pair { z-index:3; top:14px; }
+  body.scene .ghost.tok .art img.fg { filter:drop-shadow(0 8px 6px rgba(0,0,0,.6)); }
 </style>
 </head>
 <body>
 <div id="topbar"></div>
+<canvas id="scene"></canvas><div id="atmo"></div>
 <div id="app">
   <div id="rtag">REPLAY</div>
   <div id="hud">
@@ -236,6 +338,7 @@
 <script src="art.js"></script>
 <script src="paint.js"></script>
 <script src="painted.js"></script>
+<script src="scene.js"></script>
 <script>
 (function () {
   'use strict';
@@ -290,12 +393,13 @@
     const a = S.uA(g, u), d = S.uD(g, u) - u.dmg;
     return `<div class="st"><span class="${a > c.a ? 'up' : ''}">${a}</span>/<span class="${u.dmg ? 'dn' : (S.uD(g, u) > c.d ? 'up' : '')}">${d}</span></div>`;
   }
-  const pic = id => (Painted.has(id) ? Painted.art(id) : Art.art(id));
+  const pic = id => (Scene.has(id) ? Scene.art(id) : Painted.has(id) ? Painted.art(id) : Art.art(id));
   function cardHTML(id, cls, attrs, u) {
-    const c = CARDS[id];
+    const c = CARDS[id], fg = u ? Scene.fig(id) : '';   // Samurai / Future samurai: a unit on the table stands as a figure
+    if (fg) cls = (cls || '') + ' tok' + (Scene.air(id) ? ' air' : '');
     return `<div class="card f-${c.f} ${cls || ''}" ${attrs || ''}><div class="nm">${esc(c.n)}</div>` +
       (c.c != null ? `<div class="cost">${Art.badge(c.f, c.c, 24)}</div>` : `<div class="cost">${Art.symbol(c.f, 24)}</div>`) +
-      `<div class="art">${pic(id)}</div>` + (c.t === 'Land' ? '<div class="land">LAND</div>' : `<div class="kw">${kwTags(c)}</div>`) + statHTML(c, u) + '</div>';
+      `<div class="art">${fg || pic(id)}</div>` + (c.t === 'Land' ? '<div class="land">LAND</div>' : `<div class="kw">${kwTags(c)}</div>`) + statHTML(c, u) + '</div>';
   }
   function fullHTML(id, u) {
     const c = CARDS[id];
@@ -310,7 +414,7 @@
   const rectOf = uid => { const el = document.querySelector('[data-u="' + uid + '"]'); return el ? el.getBoundingClientRect() : UI.rects[uid]; };
   function humanActs() { return g && !rep && !g.over && S.actor(g) === me; }
   function render() {
-    if (!g) { $('hand').innerHTML = ''; $('meRow').innerHTML = ''; $('oppRow').innerHTML = ''; return; }
+    if (!g) { $('hand').innerHTML = ''; $('meRow').innerHTML = ''; $('oppRow').innerHTML = ''; Scene.layout(null); return; }
     const you = g.p[me], foe = g.p[1 - me], myTurn = humanActs() && g.phase === 'main', blocking = humanActs() && g.phase === 'block';
     const inMode = !!UI.mode;
     // top bar: whose turn and what is still possible
@@ -362,6 +466,7 @@
     for (const id of ['hand', 'meRow']) { const el = $(id); el.classList.toggle('fit', el.scrollWidth <= el.clientWidth + 1); }
     // remember rectangles (for effects on units that disappear)
     document.querySelectorAll('[data-u]').forEach(el => { UI.rects[el.dataset.u] = el.getBoundingClientRect(); });
+    Scene.layout([you.f, foe.f]);
     updMull();
   }
   const canSnipe = u => S.has(CARDS[u.c], 'snipe') && u.ready && !u.sick && u.own === me;
@@ -426,7 +531,7 @@
       if (e.q <= UI.lastEv) continue;
       UI.lastEv = e.q;
       Painted.event(e, u => rectOf(u));
-      if (e.k === 'hit') { const el = $(e.s === me ? 'myLife' : 'oppLife'); el && Painted.hit(el.getBoundingClientRect()); }
+      if (e.k === 'hit') { const el = $(e.s === me ? 'myLife' : 'oppLife'); if (el) { Painted.hit(el.getBoundingClientRect()); Scene.hit(el.getBoundingClientRect()); } }
       switch (e.k) {
         case 'turn': addLog('Turn ' + e.n + ': ' + who(e.s), 't'); if (e.s === me && !rep) toast('Your turn', 'big'); UI.atk.clear(); break;
         case 'land': addLog(who(e.s) + ' plays ' + CARDS[e.c].n); break;
@@ -444,6 +549,7 @@
         case 'mull': addLog(who(e.s) + (e.r ? ' draws a new hand' : ' keeps the hand')); break;
         case 'win': addLog(e.s === me ? 'You win!' : 'You lose.', 't'); break;
       }
+      Scene.event(e, u => rectOf(u), u => (UI.names[u] ? CARDS[UI.names[u]].f : null));
     }
   }
   function drawFx(now) {
@@ -459,6 +565,7 @@
     }
     ctx.globalAlpha = 1;
     Painted.draw(ctx, now);
+    Scene.draw(ctx, now);
   }
 
   // ---------- actions ----------
@@ -803,13 +910,14 @@
   window.__start = start; window.__restore = () => { const rp = loadSave(); return rp ? restore(rp) : null; };
 
   // ---------- menu ----------
-  // Art style (render only): painted (default) or classic (the flat cards).
-  const STYLES = { painted: 'Painted', classic: 'Classic' };
+  // Art style (render only): painted (default), the two samurai looks (scene.js) or classic (the flat cards).
+  const STYLES = { painted: 'Painted', samurai: 'Samurai', future: 'Future samurai', classic: 'Classic' };
   let theme = STYLES[store('cardskirmish-theme')] ? store('cardskirmish-theme') : 'painted';
-  function setTheme(v) { theme = STYLES[v] ? v : 'painted'; store('cardskirmish-theme', theme); Painted.set(theme === 'painted'); if (g) render(); }
-  Painted.set(theme === 'painted');
+  function applyTheme() { Painted.set(theme === 'painted'); Scene.set(Scene.LOOKS[theme] ? theme : null); render(); }
+  function setTheme(v) { theme = STYLES[v] ? v : 'painted'; store('cardskirmish-theme', theme); applyTheme(); }
+  window.addEventListener('resize', () => render());
   GameUI.init({
-    video: { label: 'Art style', def: 'painted', hint: 'Painted: oil paintings and a war table. Classic: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
+    video: { label: 'Art style', def: 'painted', hint: 'Painted: oil paintings and a war table. Samurai: a Sengoku battlefield. Future samurai: plasma katana at night. Classic: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-',
     replayHint: 'Paste a replay code (SK2.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',
@@ -840,6 +948,7 @@
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, ev => ev.preventDefault());
   document.addEventListener('dblclick', ev => ev.preventDefault());
   document.getElementById('gear').onclick = () => { if (rep) return; GameUI.open('main'); };
+  applyTheme();
   GameUI.open('main');
   GameUI.raf(frame);
 })();
