@@ -338,6 +338,8 @@
 <script src="art.js"></script>
 <script src="paint.js"></script>
 <script src="painted.js"></script>
+<script src="frames.js"></script>
+<script src="figures.js"></script>
 <script src="scene.js"></script>
 <script>
 (function () {
@@ -526,7 +528,7 @@
   const who = s => s === me ? 'You' : 'Opponent';
   const nm = uid => { const c = UI.names[uid]; return c ? CARDS[c].n : 'a unit'; };
   function addLog(t, cls) { UI.log.push({ t, cls }); if (UI.log.length > 120) UI.log.shift(); }
-  function floatAt(r, text, col) { if (r) fx.push({ x: r.left + r.width / 2, y: r.top + r.height / 3, text, col, t0: performance.now(), dur: 1100 }); }
+  function floatAt(r, text, col) { if (r) fx.push({ x: r.left + r.width / 2, y: r.top + r.height / 3, text, col, t0: performance.now() + (r.wait || 0) * 1000, dur: 1100 }); }
   function drain() {
     if (!g) return;
     for (const e of g.ev) {
@@ -545,13 +547,13 @@
         case 'snipe': addLog(who(e.s) + (e.s === me ? ' snipe with ' : ' snipes with ') + nm(e.u)); break;
         case 'attack': addLog(who(e.s) + ' attacks with ' + e.ids.map(nm).join(', ')); break;
         case 'block': if (e.pairs.length) addLog('Blocks: ' + e.pairs.map(p => nm(p[0]) + ' on ' + nm(p[1])).join(', ')); else addLog('No blocks'); break;
-        case 'dmg': { const r = rectOf(e.u); floatAt(r, '-' + e.n, '#ff8a80'); break; }
+        case 'dmg': { const r = Scene.blow(e.u) || rectOf(e.u); floatAt(r, '-' + e.n, '#ff8a80'); break; }
         case 'hit': { addLog(who(e.s) + ' ' + (e.s === me ? 'take' : 'takes') + ' ' + e.n + ' damage'); floatAt($(e.s === me ? 'myLife' : 'oppLife') && $(e.s === me ? 'myLife' : 'oppLife').getBoundingClientRect(), '-' + e.n, '#ff5a5a'); const l = $(e.s === me ? 'myLife' : 'oppLife'); if (l) { l.classList.add('flash'); setTimeout(() => l.classList.remove('flash'), 400); } break; }
-        case 'die': addLog(CARDS[e.c].n + ' is destroyed'); floatAt(UI.rects[e.u], 'x', '#fff'); break;
+        case 'die': addLog(CARDS[e.c].n + ' is destroyed'); if (!Scene.on()) floatAt(UI.rects[e.u], 'x', '#fff'); break;
         case 'mull': addLog(who(e.s) + (e.r ? ' draws a new hand' : ' keeps the hand')); break;
         case 'win': addLog(e.s === me ? 'You win!' : 'You lose.', 't'); break;
       }
-      Scene.event(e, u => rectOf(u), u => (UI.names[u] ? CARDS[UI.names[u]].f : null));
+      Scene.event(e, u => rectOf(u), u => (UI.names[u] ? CARDS[UI.names[u]].f : null), u => UI.names[u], s => $(s === me ? 'oppLife' : 'myLife'));
     }
   }
   function drawFx(now) {
@@ -561,7 +563,7 @@
     ctx.font = '900 20px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#000';
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i], t = (now - f.t0) / f.dur;
-      if (t >= 1) { fx.splice(i, 1); continue; }
+      if (t >= 1) { fx.splice(i, 1); continue; } if (t < 0) continue;
       ctx.globalAlpha = 1 - t * t; const y = f.y - 34 * t;
       ctx.strokeText(f.text, f.x, y); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, y);
     }
