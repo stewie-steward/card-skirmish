@@ -186,15 +186,19 @@
   #mullHint { color:var(--text) !important; font-weight:700; }
   #mullHint:empty { display:none; }
   @media (max-height:720px) { body.hints #logline { display:none; } }
+  /* a word of ten letters on the narrowest hand cards */
+  @media (max-width:340px), (max-height:500px) and (min-width:560px) { .card.hand .nm.long { letter-spacing:-.075em; } }
   /* phone held sideways: the table on the left, hand and buttons on the right */
   @media (max-height:500px) and (min-width:560px) {
-    :root { --hw:82px; --cw:clamp(50px,16.6vh,70px); --side:clamp(180px,34vw,272px); --rw:calc(min(100vw,900px) - var(--side) - 14px); }
+    :root { --hw:82px; --cw:clamp(50px,16.6vh,70px); --side:clamp(222px,34vw,272px); --rw:calc(min(100vw,900px) - var(--side) - 14px); }
     @supports (width:env(safe-area-inset-left)) { :root { --rw:calc(min(100vw - env(safe-area-inset-left) - env(safe-area-inset-right),900px) - var(--side) - 14px); } #app { padding-left:calc(env(safe-area-inset-left) + 6px); padding-right:calc(env(safe-area-inset-right) + 6px); } }
     #app { max-width:900px; display:grid; grid-template-columns:minmax(0,1fr) var(--side); grid-template-rows:auto auto auto minmax(0,1fr); gap:3px 8px; }
     #oppInfo { grid-column:1; grid-row:1; align-self:start; } #field { grid-column:1; grid-row:1 / 5; margin-top:30px; }
     #hud { grid-column:2; grid-row:1; } #logline { grid-column:2; grid-row:2; height:22px; } #bar,#rbar { grid-column:2; grid-row:3; flex-wrap:wrap; }
     #bar .info:empty { display:none; } #bar .btn { padding:0 7px; font-size:12px; } #bar .end { min-width:88px; } #bar [data-bar="reset"] span { display:none; }
-    #turnInfo { font-size:11px; } #turnInfo b { font-size:12px; } .steps { gap:2px; } .steps i { padding:1px 3px; letter-spacing:0; }
+    /* narrow column: whose turn between the buttons, the turn number and what is still open below them */
+    #hud { grid-template-columns:44px minmax(0,1fr) 44px 44px; gap:2px 6px; } #turnInfo { display:contents; } #turnInfo .dot { display:none; } #turnInfo .tn { grid-column:1 / 5; grid-row:2; justify-self:start; font-size:12px; } #hud .ib { grid-row:1; }
+    #turnInfo b { font-size:11px; letter-spacing:-.02em; line-height:1.2; white-space:normal; text-align:center; grid-column:2; grid-row:1; } .steps { gap:2px; margin:0; grid-column:1 / 5; grid-row:2; justify-self:end; align-self:center; } .steps i { padding:1px 3px; letter-spacing:0; }
     #handwrap { grid-column:2; grid-row:4; min-height:0; } #hand { height:100%; min-height:0; flex-wrap:wrap; align-content:flex-start; overflow-x:hidden; overflow-y:auto; touch-action:pan-y; }
     #mid { min-height:18px; padding:0 4px; }
     #hint { min-height:0; padding:0 3px 0 8px; font-size:12px; }
@@ -471,7 +475,7 @@
   function cardHTML(id, cls, attrs, u) {
     const c = CARDS[id], fg = u ? Scene.fig(id) : '';   // Samurai / Future samurai: a unit on the table stands as a figure
     if (fg) cls = (cls || '') + ' tok' + (Scene.air(id) ? ' air' : '');
-    return `<div class="card f-${c.f} ${cls || ''}" ${attrs || ''}><div class="nm">${esc(c.n).replace('-', '\u2011')}</div>` +
+    return `<div class="card f-${c.f} ${cls || ''}" ${attrs || ''}><div class="nm${/\S{10}/.test(c.n) ? ' long' : ''}">${esc(c.n).replace('-', '\u2011')}</div>` +
       (c.c != null ? `<div class="cost">${Art.badge(c.f, c.c, 24)}</div>` : `<div class="cost">${Art.symbol(c.f, 24)}</div>`) +
       `<div class="art">${fg || pic(id)}</div>` + (c.t === 'Land' ? '<div class="land">LAND</div>' : `<div class="kw">${kwTags(c)}</div>`) + statHTML(c, u) + '</div>';
   }
@@ -495,7 +499,7 @@
     const open = options(), mine = g.cur === me;
     const turnTxt = g.over ? 'Game over' : g.phase === 'mull' ? 'Mulligan' : (mine ? 'Your turn' : 'Opponent\u2019s turn');
     const step = (label, on) => `<i class="${on ? 'on' : ''}">${label}</i>`;
-    $('turnInfo').innerHTML = `<b>${turnTxt}</b> &middot; turn ${Math.max(1, g.ts[0] + g.ts[1])}<div class="steps">${step('Land', open.land)}${step('Play', open.play)}${step('Attack', open.attack)}</div>`;
+    $('turnInfo').innerHTML = `<b>${turnTxt}</b><span class="tn"> <span class="dot">&middot; </span>turn ${Math.max(1, g.ts[0] + g.ts[1])}</span><div class="steps">${step('Land', open.land)}${step('Play', open.play)}${step('Attack', open.attack)}</div>`;
     const aiName = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[g.ai[1 - me]] || '';
     $('oppInfo').innerHTML = `<span class="life ${inMode && UI.mode.face ? 'tg' : ''}" id="oppLife" ${inMode && UI.mode.face ? 'data-face="1"' : ''}>&#9829; ${Math.max(0, foe.life)}</span><b>${S.FACTIONS[foe.f]}</b><span><i class="dl">${aiName} &middot; </i>hand ${foe.hand.length} &middot; deck ${foe.deck.length}</span>`;
     // lands
