@@ -42,7 +42,7 @@ Bring the opponent from 20 life to 0, or make them unable to draw.
 Each deck: 16 lands, 6 unit types x3, 2 actions x3 (40 cards).
 
 ## Computer opponent
-Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks). Hard thinks its turn through: for each possible move it plays the match on a few turns, ten times, and takes the move that did best on average. In these trials all hidden cards are dealt at random from the two deck lists, so it knows no more than a person at the table. No level sees your hand or gets extra cards. Computer against computer, same deck, 400 matches: hard beats normal in 72 % (Samurai) and 79 % (Dragon), normal beats easy in 83 % and 81 %. Scores are multiplied by 0.6, 1 or 1.4.
+Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks). Hard thinks its turn through: for each possible move it plays the match on a few turns, ten times, and takes the move that did best on average. In these trials all hidden cards are dealt at random from the two deck lists, so it knows no more than a person at the table. No level sees your hand or gets extra cards. Scores are multiplied by 0.6, 1 or 1.4.
 
 ## Score, leaderboard, replays
 Score = 10 per damage dealt (max 200) + for a win 500, 20 per life left and 15 per turn under 30, times the difficulty factor. The best 20 games are kept on your device with a replay code. Paste a code under Settings > Replay, or tap the play button in the leaderboard. A running game is saved all the time (**Continue**).
@@ -54,6 +54,8 @@ Cards, blows, turns and the end of a match have sounds, made in the browser with
 
 ## Run it yourself
 Plain files, no build step: open `index.html` through any static web server. Rules live in `sim.js` and run in node: `node test/rules.js`, `node test/balance.js`.
+
+To look at the pictures without playing: `index.html?demo` shows every card, figure, icon and effect, `index.html?demo=scene` one fixed moment of a match (`&theme=future`, `samurai`, `painted` or `classic`).
 
 ## Art
 Retro: the unit pictures are original concept renders; land and action pictures are drawn in code (`art.js`). Oil painting, Samurai and Future samurai use original renders in `assets/` (`scene.js` fits the painted battlefield to the screen and draws light, weather and effects).

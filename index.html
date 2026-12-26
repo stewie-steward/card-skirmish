@@ -20,7 +20,7 @@
   button { font:inherit; color:inherit; cursor:pointer; }
   /* HUD */
   #hud { display:grid; grid-template-columns:44px 1fr 44px 44px; gap:6px; align-items:center; min-height:44px; }
-  .ib { width:44px; height:44px; background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.04)),var(--gu-bg1,#06222a); border:0; box-shadow:inset 0 0 0 1.5px var(--line); clip-path:var(--ch); color:var(--text); font-size:18px; padding:0; font-weight:800; }
+  .ib { width:44px; height:44px; background:linear-gradient(rgba(255,255,255,.14),rgba(255,255,255,.04)),var(--gu-bg1,#06222a); border:0; box-shadow:inset 0 0 0 1.5px var(--line),inset 0 0 12px rgba(var(--gu-line-rgb,47,208,224),.25); clip-path:var(--ch); color:var(--text); font-size:18px; padding:0; font-weight:800; }
   #oppInfo { font-size:12px; color:var(--muted); line-height:1.25; display:flex; align-items:center; gap:8px; white-space:nowrap; overflow:hidden; flex:none; }
   #oppInfo .dl { font-style:normal; } @media (max-width:480px) { #oppInfo .dl { display:none; } #oppInfo { gap:6px; } }
   body:not(.scene) #oppInfo { font-family:system-ui,'Segoe UI',Roboto,sans-serif; }
@@ -30,9 +30,9 @@
   #turnInfo { text-align:center; font-size:13px; line-height:1.2; }
   #turnInfo b { font-size:14px; }
   .steps { display:flex; justify-content:center; gap:4px; margin-top:3px; }
-  .steps i { font-style:normal; font-size:11px; font-weight:900; letter-spacing:.03em; text-transform:uppercase; padding:1px 6px; border-radius:2px; color:var(--muted); box-shadow:inset 0 0 0 1px rgba(var(--gu-line-rgb,47,208,224),.3); opacity:.55; }
+  .steps i { font-style:normal; font-size:11px; font-weight:900; letter-spacing:.03em; text-transform:uppercase; padding:1px 6px; color:var(--muted); box-shadow:inset 0 0 0 1px rgba(var(--gu-line-rgb,47,208,224),.3); opacity:.55; }
   .steps i.on { color:var(--ok); box-shadow:inset 0 0 0 1px var(--ok); opacity:1; }
-  .life { display:inline-flex; align-items:center; gap:4px; font-weight:900; font-size:20px; color:#ffb3b3; padding:2px 8px; border-radius:2px; transition:background .3s; }
+  .life { display:inline-flex; align-items:center; gap:4px; font-weight:900; font-size:20px; color:#ffb3b3; padding:2px 8px; transition:background .3s; }
   .life.flash { background:rgba(255,80,80,.5); }
   .life.tg { outline:2px solid var(--gold); animation:pulse 1s infinite; cursor:pointer; }
   .life small { font-size:11px; color:var(--muted); font-weight:600; }
@@ -64,7 +64,7 @@
   #mid { flex:1; min-height:20px; padding:2px 4px; display:flex; flex-direction:column; justify-content:center; gap:2px; }
   #status { font-weight:800; font-size:13px; color:var(--accent); }
   #status.bad { color:var(--danger); }
-  #logline { flex:none; display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); height:30px; overflow:hidden; border:0; background:rgba(0,0,0,.25); text-align:left; padding:1px 3px 1px 6px; width:100%; }
+  #logline { flex:none; display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); height:44px; flex:none; overflow:hidden; border:0; background:rgba(0,0,0,.25); text-align:left; padding:1px 3px 1px 6px; width:100%; }
   #logline .lt { flex:1; min-width:0; overflow:hidden; }
   #logline .lt div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:14px; }
   #logline .lb { flex:none; font-size:11px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); padding:3px 9px; border-radius:2px; box-shadow:inset 0 0 0 1.5px var(--accent); background:rgba(0,0,0,.35); white-space:nowrap; }
@@ -99,8 +99,8 @@
   .card.cur { transform:translateY(-6px); }
   .card .pair { position:absolute; top:20px; left:2px; width:18px; height:18px; border-radius:50%; background:var(--gold); color:#111; font-weight:900; font-size:11px; line-height:18px; text-align:center; box-shadow:0 0 0 2px #000; z-index:2; }
   .slot { display:flex; flex-direction:column; gap:3px; flex:none; align-items:stretch; }
-  .actBtn { position:relative; height:22px; border:0; border-radius:4px; background:#6a2a8a; color:#fff; font-weight:900; font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:0; touch-action:pan-x; animation:glow 1.2s infinite; }
-  .actBtn::after { content:''; position:absolute; inset:-9px 0 -13px; }
+  .actBtn { position:relative; height:22px; border:0; background:#6a2a8a; color:#fff; font-weight:900; font-size:11px; text-transform:uppercase; letter-spacing:.05em; padding:0; touch-action:pan-x; animation:glow 1.2s infinite; z-index:3; }
+  .actBtn::after { content:''; position:absolute; inset:-20px 0 -13px; }
   .actSpace { height:22px; }
   #meRow .kw i.snp { display:none; }
   @keyframes glow { 0%,100% { box-shadow:0 0 0 1px #d7a6f5,0 0 3px #b466e8; } 50% { box-shadow:0 0 0 2px #e9c8ff,0 0 12px #c77dff; } }
@@ -121,6 +121,7 @@
   .btn.go { box-shadow:inset 0 0 0 1.5px var(--accent),inset 0 0 14px rgba(95,243,255,.4); color:var(--accent); }
   .btn.ok { box-shadow:inset 0 0 0 1.5px var(--ok),inset 0 0 14px rgba(125,255,207,.35); color:var(--ok); }
   .btn.bad { box-shadow:inset 0 0 0 1.5px var(--danger),inset 0 0 12px rgba(255,106,106,.3); color:var(--danger); }
+  .btn.info { box-shadow:inset 0 0 0 1.5px var(--gu-info,#5ff3ff),inset 0 0 12px rgba(var(--gu-info-rgb,95,243,255),.3); }
   .btn:disabled { filter:grayscale(1); opacity:.45; cursor:default; }
   .btn.glow { color:#062016; background:var(--ok); animation:endglow 1.1s infinite; }
   @keyframes endglow { 0%,100% { filter:drop-shadow(0 0 2px var(--ok)); } 50% { filter:drop-shadow(0 0 10px var(--ok)) brightness(1.15); } }
@@ -167,7 +168,9 @@
     :root { --cw:clamp(46px,min(16vw,9.4vh),72px); --hw:80px; }
     #app { gap:2px; }
     #hud { min-height:44px; }
-    #logline { height:22px; } #logline .lt div + div { display:none; } #logline .lb { padding:1px 7px; }
+    #logline { height:22px; position:relative; overflow:visible; } #logline .lt div + div { display:none; } #logline .lb { padding:1px 7px; }
+    #logline::after { content:''; position:absolute; left:0; right:0; top:0; height:44px; }   body.aim #logline::after { display:none; }
+    #hud { position:relative; z-index:2; }
     .card.hand .nm { letter-spacing:-.05em; }
     .lands { min-height:30px; } .ld { width:20px; height:27px; } .ld.ex { margin:0 4px; }
     #mid { min-height:16px; } #status { font-size:11px; }
@@ -175,10 +178,12 @@
     #meRow { min-height:calc(var(--cw)*1.38 + 25px); }
     .actBtn,.actSpace { height:18px; }   .slot { gap:2px; }
     #hand { padding:6px 4px 2px; min-height:calc(var(--hw)*1.38 + 10px); }
-    #bar { min-height:40px; } .btn { min-height:38px; }
+    .actBtn::after { inset:-24px 0 -13px; }
   }
+  body.calm .card.tg,body.calm .life.tg,body.calm .btn.glow,body.calm .actBtn,body.calm .hintme { animation:none !important; }
+  body.calm .life.flash,body.calm #oppInfo .life.flash,body.calm .lands .lifebox .life.flash { filter:none; transition:none; background:rgba(255,80,80,.2) !important; }
   /* hints of the first match: one line between the armies, never on top of a unit */
-  #hint { display:none; align-items:center; gap:8px; padding:3px 3px 3px 10px; min-height:46px; border-radius:6px; background:rgba(4,12,18,.88); box-shadow:inset 0 0 0 1.5px var(--gold); color:var(--text); font:600 13px/1.25 system-ui,'Segoe UI',Roboto,sans-serif; }
+  #hint { display:none; align-items:center; gap:8px; padding:3px 3px 3px 10px; min-height:46px; clip-path:var(--ch); background:rgba(4,12,18,.88); box-shadow:inset 0 0 0 1.5px var(--gold); color:var(--text); font:600 13px/1.25 system-ui,'Segoe UI',Roboto,sans-serif; }
   #hint.on { display:flex; } #hint.on + #status { display:none; }
   #hint span { flex:1; } #hint .btn { min-width:48px; min-height:44px; padding:0 8px; font-size:12px; }
   .hintme { animation:hintme 1.1s ease-in-out infinite !important; z-index:2; }
@@ -194,7 +199,7 @@
     @supports (width:env(safe-area-inset-left)) { :root { --rw:calc(min(100vw - env(safe-area-inset-left) - env(safe-area-inset-right),900px) - var(--side) - 14px); } #app { padding-left:calc(env(safe-area-inset-left) + 6px); padding-right:calc(env(safe-area-inset-right) + 6px); } }
     #app { max-width:900px; display:grid; grid-template-columns:minmax(0,1fr) var(--side); grid-template-rows:auto auto auto minmax(0,1fr); gap:3px 8px; }
     #oppInfo { grid-column:1; grid-row:1; align-self:start; } #field { grid-column:1; grid-row:1 / 5; margin-top:30px; }
-    #hud { grid-column:2; grid-row:1; } #logline { grid-column:2; grid-row:2; height:22px; } #bar,#rbar { grid-column:2; grid-row:3; flex-wrap:wrap; }
+    #hud { grid-column:2; grid-row:1; } #logline { grid-column:2; grid-row:2; height:44px; } #logline .lt div + div { display:block; } #logline::after { display:none; } #bar,#rbar { grid-column:2; grid-row:3; flex-wrap:wrap; }
     #bar .info:empty { display:none; } #bar .btn { padding:0 7px; font-size:12px; } #bar .end { min-width:88px; } #bar [data-bar="reset"] span { display:none; }
     /* narrow column: whose turn between the buttons, the turn number and what is still open below them */
     #hud { grid-template-columns:44px minmax(0,1fr) 44px 44px; gap:2px 6px; } #turnInfo { display:contents; } #turnInfo .dot { display:none; } #turnInfo .tn { grid-column:1 / 5; grid-row:2; justify-self:start; font-size:12px; } #hud .ib { grid-row:1; }
@@ -346,7 +351,7 @@
     <div class="zone" id="meZone"><div class="row" id="meRow"></div><div class="lands" id="meLands"></div></div>
   </div>
   <div id="bar"></div>
-  <div id="rbar"><button class="btn" id="rPlay">&#10074;&#10074;</button><button class="btn sp on" data-s="1">1x</button><button class="btn sp" data-s="2">2x</button><button class="btn sp" data-s="4">4x</button><button class="btn sp" data-s="8">8x</button><span class="tmr" id="rTime"></span><button class="btn bad" id="rExit">Exit</button></div>
+  <div id="rbar"><button class="btn" id="rPlay">&#10074;&#10074;</button><button class="btn sp on" data-s="1">1x</button><button class="btn sp" data-s="2">2x</button><button class="btn sp" data-s="4">4x</button><button class="btn sp" data-s="8">8x</button><span class="tmr" id="rTime"></span><button class="btn" id="rExit">Exit</button></div>
   <div id="handwrap"><div id="hand"></div></div>
 </div>
 <canvas id="fx"></canvas>
@@ -362,16 +367,18 @@
 <script src="sounds.js?1"></script>
 <script src="sim.js?3"></script>
 <script src="art.js"></script>
-<script src="paint.js"></script>
+<script src="paint.js?2"></script>
 <script src="painted.js"></script>
 <script src="frames.js"></script>
 <script src="figures.js?2"></script>
-<script src="scene.js"></script>
+<script src="scene.js?2"></script>
+<script src="demo.js?1"></script>
 <script>
 (function () {
   'use strict';
   const S = Sim, CARDS = S.CARDS, $ = id => document.getElementById(id);
   const PFX = 'cardskirmish-';
+  const query = new URLSearchParams(location.search), DEMO = query.get('demo');   // ?demo asset sheet, ?demo=scene demo scene (demo.js)
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cleanName = v => String(v || '').replace(/[^\w \-]/g, '').trim().slice(0, 12);
@@ -495,6 +502,7 @@
     if (!g) { $('hint').classList.remove('on'); $('hand').innerHTML = ''; $('meRow').innerHTML = ''; $('oppRow').innerHTML = ''; Scene.layout(null); return; }
     const you = g.p[me], foe = g.p[1 - me], myTurn = humanActs() && g.phase === 'main', blocking = humanActs() && g.phase === 'block';
     const inMode = !!UI.mode;
+    document.body.classList.toggle('aim', !!(UI.mode && UI.mode.face));
     // top bar: whose turn and what is still possible
     const open = options(), mine = g.cur === me;
     const turnTxt = g.over ? 'Game over' : g.phase === 'mull' ? 'Mulligan' : (mine ? 'Your turn' : 'Opponent\u2019s turn');
@@ -568,11 +576,11 @@
     if (rep) { bar.innerHTML = ''; $('bar').style.display = 'none'; $('rbar').style.display = 'flex'; setStatus(g.over ? 'Replay finished' : (S.actor(g) === me ? 'Replay: your move' : 'Replay: opponent'), false); return; }
     $('bar').style.display = 'flex'; $('rbar').style.display = 'none';
     if (g.over) { setStatus(g.winner === me ? 'You won' : 'You lost', g.winner !== me); bar.innerHTML = ''; return; }
-    const reset = `<button class="btn" data-bar="reset" aria-label="Reset the turn" ${canReset() ? '' : 'disabled'}>&#8634;<span> Reset</span></button>`;
+    const reset = `<button class="btn info" data-bar="reset" aria-label="Reset the turn" ${canReset() ? '' : 'disabled'}>&#8634;<span> Reset</span></button>`;
     let end = '<button class="btn ok end" data-bar="end" disabled>End turn</button>';
     if (UI.mode) {
       setStatus(UI.mode.text, false);
-      h = `<span class="info">${esc(UI.mode.hint || 'Tap a glowing target.')}</span>` + (UI.mode.skip ? '<button class="btn" data-bar="skip">No target</button>' : '') + '<button class="btn bad" data-bar="cancel">Cancel</button>';
+      h = `<span class="info">${esc(UI.mode.hint || 'Tap a glowing target.')}</span>` + (UI.mode.skip ? '<button class="btn" data-bar="skip">No target</button>' : '') + '<button class="btn" data-bar="cancel">Cancel</button>';
     } else if (blocking) {
       const n = g.combat.ids.length;
       setStatus(`Opponent attacks with ${n} unit${n > 1 ? 's' : ''}: choose blockers`, true);
@@ -857,7 +865,7 @@
     if (ev.target.closest('#logline')) { openLog(); return; }
     const sn = ev.target.closest('[data-snipe]'); if (sn) { startSnipe(+sn.dataset.snipe); return; }
     const bb = ev.target.closest('[data-bar]'); if (bb) { onBar(bb.dataset.bar); return; }
-    const face = ev.target.closest('[data-face]'); if (face && UI.mode && UI.mode.face) { doAct({ t: 's', u: UI.mode.u, tg: { p: 1 } }); return; }
+    const face = ev.target.closest('[data-face],#oppInfo,#oppLands'); if (face && UI.mode && UI.mode.face) { doAct({ t: 's', u: UI.mode.u, tg: { p: 1 } }); return; }
     const u = ev.target.closest('[data-u]'); if (u) { onUnit(+u.dataset.u); return; }
     const h = ev.target.closest('[data-h]'); if (h) { openPv('hand', +h.dataset.h); return; }
   });
@@ -912,7 +920,7 @@
   }
 
   // ---------- save and continue: the save is the replay code, and the code names its rules (K3) ----------
-  const saver = GameUI.autosave(PFX + 'save', () => { const m = rep ? liveG : g; return m && !m.over ? JSON.stringify({ v: m.v, code: S.encodeReplay(m, pname), diff: m.diff }) : null; });
+  const saver = GameUI.autosave(PFX + 'save', () => { if (DEMO !== null) return null; const m = rep ? liveG : g; return m && !m.over ? JSON.stringify({ v: m.v, code: S.encodeReplay(m, pname), diff: m.diff }) : null; });
   function loadSave() {
     try { const o = JSON.parse(saver.read() || 'null'); return (o && S.decodeReplay(o.code)) || null; } catch (e) { return null; }
   }
@@ -943,6 +951,7 @@
   // ---------- loop ----------
   let lastDrawn = -1;
   function frame(ts) {
+    document.body.classList.toggle('calm', GameUI.calm());
     const dt = Math.min(0.25, (ts - (last || ts)) / 1000); last = ts;
     if (g && !isPaused()) {
       if (rep) {
@@ -979,9 +988,14 @@
   function applyTheme() { Painted.set(theme === 'painted'); Scene.set(Scene.LOOKS[theme] ? theme : null); render(); }
   function setTheme(v) { theme = STYLES[v] ? v : 'future'; store('cardskirmish-theme', theme); applyTheme(); }
   window.addEventListener('resize', () => render());
-  GameUI.init({
+  if (window.ResizeObserver) new ResizeObserver(() => render()).observe($('app'));
+  function safeArea() {
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(d); const s = getComputedStyle(d), t = 'safe area top ' + s.paddingTop + ', right ' + s.paddingRight + ', bottom ' + s.paddingBottom + ', left ' + s.paddingLeft; d.remove(); return t;
+  }
+  if (DEMO === null) GameUI.init({
     video: { label: 'Theme', def: 'future', hint: 'Future samurai: plasma katana at night. Samurai: a Sengoku battlefield. Oil painting: oil paintings and a war table. Retro: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
-    title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-',
+    title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-', calm: true,
     replayHint: 'Paste a replay code (SK3.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',
     quitKeepsGame: true, onQuit: saver.now, beforeWipe: () => saver.stop(),
@@ -1001,7 +1015,7 @@
     renderBoard: (el, id) => renderBoard(id, el),
     loadReplay: code => { const dr = S.decodeReplayWhy(code), rp = dr.rp; return rp ? { label: rp.name + ', ' + rp.diff + ', ' + fmtT(rp.end * S.DT) } : { err: dr.err, href: dr.href, hrefText: dr.hrefText }; },
     watchReplay: code => startReplay(code),
-    deviceInfo: () => 'screen ' + screen.width + 'x' + screen.height + '\nviewport ' + innerWidth + 'x' + innerHeight + '\ndpr ' + devicePixelRatio + '\nsafe-area top ' + getComputedStyle(document.documentElement).getPropertyValue('padding-top'),
+    deviceInfo: () => 'screen ' + screen.width + 'x' + screen.height + '\nviewport ' + innerWidth + 'x' + innerHeight + '\ndpr ' + devicePixelRatio + '\n' + safeArea(),
     onOpen: () => setPause('menu', true), onClose: () => setPause('menu', false)
   });
   // iOS Safari: block double-tap and pinch zoom (user-scalable=no is ignored); a fast second tap still counts as a click
@@ -1014,9 +1028,22 @@
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, ev => ev.preventDefault());
   document.addEventListener('dblclick', ev => ev.preventDefault());
   document.getElementById('gear').onclick = () => { if (rep) return; GameUI.open('main'); };
-  applyTheme(); drawMute();
-  GameUI.open('main');
-  GameUI.raf(frame);
+  if (DEMO === null) {
+    applyTheme(); drawMute();
+    GameUI.open('main');
+    GameUI.raf(frame);
+  } else {
+    quiet = true; theme = STYLES[query.get('theme')] ? query.get('theme') : 'future';   // only shown, never stored
+    drawMute();
+    Demo.run(DEMO, {
+      S, STYLES, cardHTML, pic, drawFx, applyTheme,
+      theme: () => theme, setTheme: v => { theme = v; applyTheme(); },
+      show: x => { g = x; me = 0; drain(); },
+      choose: u => { UI.atk.add(u); render(); },
+      clear: () => { $('toast').innerHTML = ''; fx.length = 0; },
+      preview: id => { $('pvCard').innerHTML = fullHTML(id); $('pvNote').textContent = ''; $('pvActs').innerHTML = '<button class="btn" id="pvClose">Close</button>'; $('pv').classList.add('on'); $('pvClose').onclick = closePv; }
+    });
+  }
 })();
 </script>
 </body>

@@ -7,7 +7,7 @@
   const AIR = { 'SE-03': 1, 'SE-06': 1, 'CD-03': 1 };
   // one scale on the field: foot soldiers smaller than riders, carts and the colossus (height in % of the unit's box)
   const SIZE = { 'SE-01': 80, 'SE-02': 84, 'SE-04': 98, 'SE-05': 90, 'CD-01': 82, 'CD-02': 86, 'CD-04': 94, 'CD-05': 92, 'CD-06': 100 };
-  // Board picture: bands top to bottom (source px), matched to the real zones. Same numbers as art/layout.py.
+  // Board picture: bands top to bottom (source px), matched to the real zones.
   const BW = 1088, SAFE = 640, BANDS = [0, 185, 262, 418, 684, 878, 940, 1408], EDGE = 14;
   const LOOKS = {
     samurai: {
@@ -164,8 +164,8 @@
     ctx.save(); ctx.translate(a.x + dx, a.y + dy); if (o.angle) ctx.rotate(o.angle); if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha; ctx.drawImage(im, -a.w / 2, -a.h, a.w, a.h); ctx.restore();
     if (ROTOR[k + '/' + id]) rotor(ctx, a.x + dx - a.w / 2, a.y + dy - a.h, a.w, a.h, ROTOR[k + '/' + id], o.alpha);
   }
-  function rotor(ctx, x, y, w, h, R, alpha) {
-    const cx = x + w * R[0], cy = y + h * R[1], rx = w * R[2], ry = rx * R[3], t0 = performance.now() / 1000 * 23;
+  function rotor(ctx, x, y, w, h, R, alpha, at) {
+    const cx = x + w * R[0], cy = y + h * R[1], rx = w * R[2], ry = rx * R[3], t0 = (at === undefined ? performance.now() / 1000 : at) * 23;
     ctx.save(); ctx.globalAlpha *= alpha === undefined ? 1 : alpha; ctx.fillStyle = 'rgba(190,225,245,.10)'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.fill(); ctx.lineCap = 'round';
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const t = t0 + i * 1.5708 - j * .13; ctx.strokeStyle = `rgba(${j ? '150,175,195' : '40,50,62'},${[.85, .3, .14][j]})`; ctx.lineWidth = Math.max(1, w * .02); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(t) * rx, cy + Math.sin(t) * ry); ctx.stroke(); }
     ctx.fillStyle = '#1c242e'; ctx.beginPath(); ctx.ellipse(cx, cy, w * .03, w * .02, 0, 0, TAU); ctx.fill(); ctx.restore();
@@ -217,9 +217,12 @@
       else { ctx.strokeStyle = '#3a2814'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(3, 0); ctx.stroke(); ctx.fillStyle = '#eef0f4'; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(1, -3); ctx.lineTo(1, 3); ctx.fill(); ctx.fillStyle = '#d8452e'; ctx.fillRect(-25, -2.5, 6, 5); }
       ctx.restore();
     }
-    // helicopters at rest: the rotor keeps turning
-    if (look.key === 'future') for (const el of document.querySelectorAll('.card.tok .fg')) { const m = /f\/([SC][ED]-\d\d)\.webp$/.exec(el.src), R = m && ROTOR[look.key + '/' + m[1]]; if (!R || el.style.visibility === 'hidden' || !el.naturalWidth) continue;
-      const r = el.getBoundingClientRect(), s = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight), w = el.naturalWidth * s, h = el.naturalHeight * s; rotor(ctx, r.left + r.width / 2 - w / 2, r.bottom - h, w, h, R); }
+    rotors(ctx);
+  }
+  // helicopters at rest: the rotor keeps turning (at: a fixed moment, for the frozen demo scene)
+  function rotors(ctx, at) {
+    if (look && look.key === 'future') for (const el of document.querySelectorAll('.card.tok .fg')) { const m = /f\/([SC][ED]-\d\d)\.webp$/.exec(el.src), R = m && ROTOR[look.key + '/' + m[1]]; if (!R || el.style.visibility === 'hidden' || !el.naturalWidth) continue;
+      const r = el.getBoundingClientRect(), s = Math.min(r.width / el.naturalWidth, r.height / el.naturalHeight), w = el.naturalWidth * s, h = el.naturalHeight * s; rotor(ctx, r.left + r.width / 2 - w / 2, r.bottom - h, w, h, R, undefined, at); }
   }
   const heart = el => { const r = el && el.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
 
@@ -279,5 +282,5 @@
     fight(ctx, now / 1000);
     parts.draw(ctx, dt);
   }
-  root.Scene = { LOOKS, set, on, blow: u => (look ? blow(u) : null), has, art, fig, air, layout, event, hit, draw };
+  root.Scene = { LOOKS, set, on, blow: u => (look ? blow(u) : null), has, art, fig, air, layout, event, hit, draw, rotors };
 })(window);

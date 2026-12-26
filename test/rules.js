@@ -314,5 +314,11 @@ for (const f of ['SE', 'CD']) {
   const h = table(); h.ai = [null, 'easy']; h.diff = 'easy'; const b = unit(h, 0, 'SE-06'); h.p[1].life = 4; A(h, { t: 'a', ids: [b.u] });
   t('same win on easy scores less than on hard', S.score(h) < sc);
 }
+// ---------- demo scene (?demo=scene) ----------
+{
+  const D = require('../demo.js'), a = D.compose(S, 78, 11), b = D.compose(S, 78, 11);
+  eq('demo scene is the same every time', S.hash(a), S.hash(b));
+  t('demo scene is my turn with units on both sides', !a.over && S.actor(a) === 0 && a.phase === 'main' && a.p[0].units.length >= 3 && a.p[1].units.length >= 3);
+}
 console.log((bad ? 'FAILED ' : 'ok ') + ok + ' checks passed' + (bad ? ', ' + bad + ' failed' : ''));
 process.exit(bad ? 1 : 0);

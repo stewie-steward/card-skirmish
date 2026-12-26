@@ -25,7 +25,9 @@
   }
   // c must be a #rrggbb colour
   const blob = (ctx, c, x, y, rx, ry) => ctx.drawImage(glow(c), x - rx, y - (ry || rx), rx * 2, (ry || rx) * 2);
+  const calm = () => !!(root.GameUI && root.GameUI.calm && root.GameUI.calm());
   function light(ctx, c, x, y, rx, ry, a) {
+    if (calm()) return;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a === undefined ? .6 : a; blob(ctx, c, x, y, rx, ry); ctx.restore();
   }
   function shadow(ctx, x, y, rx, ry, a) {
@@ -62,6 +64,7 @@
       clear() { list = []; },
       get count() { return list.length; },
       emit(x, y, n, o) {
+        if (o.add !== false && calm()) return;          // Fewer effects: sparks and flashes off, smoke and dust stay
         for (let i = 0; i < n && list.length < (max || 600); i++) {
           const a = o.a !== undefined ? o.a + rand(-(o.spread || 0), o.spread || 0) : rand(0, TAU), v = rand(o.v0 || 0, o.v1 || 60);
           list.push({ x: x + rand(-(o.jx || 0), o.jx || 0), y: y + rand(-(o.jy || 0), o.jy || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v * (o.flat || 1),
