@@ -362,7 +362,7 @@
 <div class="ov" id="help"><h1>How to play</h1><div id="helpTx"></div><button class="btn" id="helpClose">Close</button></div>
 <div class="ov" id="logov"><h1>Log</h1><div id="logbox"></div><button class="btn" id="logClose">Close</button></div>
 
-<script src="ui.js?6"></script>
+<script src="ui.js?7"></script>
 <script src="audio.js?2"></script>
 <script src="sounds.js?1"></script>
 <script src="sim.js?3"></script>
@@ -994,6 +994,7 @@
     document.body.appendChild(d); const s = getComputedStyle(d), t = 'safe area top ' + s.paddingTop + ', right ' + s.paddingRight + ', bottom ' + s.paddingBottom + ', left ' + s.paddingLeft; d.remove(); return t;
   }
   if (DEMO === null) GameUI.init({
+    assetSheet: true,
     video: { label: 'Theme', def: 'future', hint: 'Future samurai: plasma katana at night. Samurai: a Sengoku battlefield. Oil painting: oil paintings and a war table. Retro: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-', calm: true,
     replayHint: 'Paste a replay code (SK3.…)',
