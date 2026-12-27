@@ -320,5 +320,16 @@ for (const f of ['SE', 'CD']) {
   eq('demo scene is the same every time', S.hash(a), S.hash(b));
   t('demo scene is my turn with units on both sides', !a.over && S.actor(a) === 0 && a.phase === 'main' && a.p[0].units.length >= 3 && a.p[1].units.length >= 3);
 }
+// ---------- rules 4: spare lands, second decks ----------
+{
+  const g = S.newGame({ seed: 4, ai: [null, null], start: 0 }); S.act(g, { t: 'm', r: 0 }, 0); S.act(g, { t: 'm', r: 0 }, 1);
+  const p = g.p[0]; p.hand = ['SE-00', 'SE-01']; p.lands = []; t('no trade with few lands', !!S.check(g, { t: 'x', i: 0 }, 0));
+  for (let i = 0; i < 6; i++) p.lands.push({ u: 900 + i, c: 'SE-00', ready: true }); const top = p.deck[p.deck.length - 1], n = p.deck.length;
+  t('only a land can be traded', !!S.check(g, { t: 'x', i: 1 }, 0)); t('trade', S.act(g, { t: 'x', i: 0 }, 0) === null); t('new card from the top, land to the bottom', p.hand.length === 2 && p.hand[1] === top && p.deck[0] === 'SE-00' && p.deck.length === n);
+  p.hand.push('SE-09'); t('once a turn', !!S.check(g, { t: 'x', i: 2 }, 0));
+  const old = S.newGame({ rules: 3, seed: 4, ai: [null, null], start: 0 }); t('rules 3 match has no trade', old.v === 'rules 3' && old.traded === undefined && S.check(old, { t: 'x', i: 0 }, 0) !== null);
+  for (const d of ['SA', 'CA']) { const base = d === 'SA' ? 'SE' : 'CD', a = S.DECKS[d].slice(), b = S.DECKS[base]; for (const id of b) { const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); } t(d + ' differs in three cards from ' + base, a.length === 3 && S.DECKS[d].length === 40); }
+  for (const rules of [3, 4]) { const m = S.newGame({ rules, seed: 9, decks: ['SA', 'CA'], ai: ['normal', 'normal'] }); let k = 0; while (!m.over && k++ < 200000) S.tick(m); const code = S.encodeReplay(m, 'x'), r = S.resume(S.decodeReplay(code)); t('rules ' + rules + ' code with the second decks replays', code.indexOf('SK' + rules + '.') === 0 && S.hash(r.g) === S.hash(m)); }
+}
 console.log((bad ? 'FAILED ' : 'ok ') + ok + ' checks passed' + (bad ? ', ' + bad + ' failed' : ''));
 process.exit(bad ? 1 : 0);

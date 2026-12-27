@@ -114,6 +114,9 @@
   #handwrap { flex:none; }
   #hand.fit,.row.fit { touch-action:none; }
   #hand { display:flex; gap:5px; overflow-x:auto; overflow-y:hidden; padding:8px 4px 3px; scrollbar-width:none; min-height:calc(var(--hw)*1.38 + 14px); touch-action:pan-x; align-items:flex-end; -webkit-overflow-scrolling:touch; }
+  /* seven cards fit side by side on a phone held upright: they get narrower, price and name stay in sight */
+  @media (orientation:portrait) { #hand.many .card.hand { width:max(40px,min(var(--hw),calc((100vw - 10px) / var(--n) - 5px))); } #hand.many { gap:4px; padding-left:2px; padding-right:2px; } #hand.many .card.hand .nm { font-size:9px; line-height:11px; letter-spacing:-.05em; } }
+  @media (orientation:portrait) and (max-width:340px) { #hand.many .card.hand .nm { font-size:8px; letter-spacing:-.07em; } }
   #hand .none { color:var(--muted); margin:auto; font-size:12px; }
   #bar { display:flex; gap:6px; align-items:center; min-height:46px; flex:none; }
   #bar .info { flex:1; font-size:11px; color:var(--muted); line-height:1.25; }
@@ -323,7 +326,8 @@
   body.scene .card.tok .art { transition:transform .25s ease-out; }
   body.scene #meRow .card.tok.atk .art { transform:translateY(-4%); } body.scene #oppRow .card.tok.atk .art { transform:translateY(4%); }
   body.scene .card.tok.over { box-shadow:none !important; --ring:var(--gold); }
-  body.scene .card.tok.ex { transform:scale(.93); filter:grayscale(.6) brightness(.62); }
+  body.scene .card.tok.ex { transform:scale(.93); filter:grayscale(.5) brightness(.92); }
+  body.th-future .card.tok.f-CD .art img.fg,body.scene .card.tok.ex .art img.fg { filter:drop-shadow(0 0 1px #d8f6ff) drop-shadow(0 0 1px #d8f6ff); }
   body.scene .card.tok .kw { top:0; bottom:auto; left:0; right:0; z-index:2; }
   body.scene .card.tok .kw i { padding:0 3px; }
   body.scene .card.tok .st { z-index:2; right:0; bottom:0; font-size:12px; line-height:17px; padding:0 5px; }
@@ -365,7 +369,7 @@
 <script src="ui.js?7"></script>
 <script src="audio.js?2"></script>
 <script src="sounds.js?1"></script>
-<script src="sim.js?3"></script>
+<script src="sim.js?4"></script>
 <script src="art.js"></script>
 <script src="paint.js?2"></script>
 <script src="painted.js"></script>
@@ -384,7 +388,7 @@
   const cleanName = v => String(v || '').replace(/[^\w \-]/g, '').trim().slice(0, 12);
   let pname = cleanName(store(PFX + 'name')) || 'Shogun';
   let difficulty = ['easy', 'normal', 'hard'].indexOf(store(PFX + 'difficulty')) >= 0 ? store(PFX + 'difficulty') : 'normal';
-  let myDeck = store(PFX + 'deck') === 'CD' ? 'CD' : 'SE';
+  let myDeck = S.DECK_SIDE[store(PFX + 'deck')] ? store(PFX + 'deck') : 'SE';
   let board = [];
   try { board = JSON.parse(store('cardskirmish-board') || '[]') || []; if (!Array.isArray(board)) board = []; } catch (e) { board = []; }
   function saveBoard() { board.sort((a, b) => b.score - a.score); board = board.slice(0, 20); store('cardskirmish-board', JSON.stringify(board)); }
@@ -542,10 +546,11 @@
     let hs = '';
     you.hand.forEach((id, i) => {
       const c = CARDS[id]; let cls = 'hand';
-      if (myTurn) { const e = S.canPlay(g, me, i); cls += e ? ' dim' : ' play'; }
+      if (myTurn) { const e = S.canPlay(g, me, i); cls += e && !tradable(i) ? ' dim' : ' play'; }
       hs = cardHTML(id, cls, `data-h="${i}" data-t="${c.t}"`) + hs;   // newest first: drawn cards appear on the left
     });
     $('hand').innerHTML = hs || '<span class="none">no cards in hand</span>';
+    $('hand').style.setProperty('--n', you.hand.length || 1); $('hand').classList.toggle('many', you.hand.length > 5);
     if (you.hand.length > (UI.handSize || 0)) $('hand').scrollLeft = 0;
     UI.handSize = you.hand.length;
     // status and bar
@@ -559,11 +564,13 @@
     updMull();
   }
   const canSnipe = u => S.has(CARDS[u.c], 'snipe') && u.ready && !u.sick && u.own === me;
+  // rules 4: a spare land can be traded for a new card
+  const tradable = i => !!g && humanActs() && !S.check(g, { t: 'x', i }, me);
   // what the player can still do this turn
   function options() {
     const o = { land: false, play: false, attack: false, snipe: false };
     if (!g || !humanActs() || g.phase !== 'main') return o;
-    g.p[me].hand.forEach((id, i) => { if (!S.canPlay(g, me, i)) o[CARDS[id].t === 'Land' ? 'land' : 'play'] = true; });
+    g.p[me].hand.forEach((id, i) => { if (!S.canPlay(g, me, i)) o[CARDS[id].t === 'Land' ? 'land' : 'play'] = true; else if (tradable(i)) o.play = true; });
     o.attack = !g.attacked && g.p[me].units.some(u => S.canAttack(g, u));
     o.snipe = g.p[me].units.some(canSnipe);
     return o;
@@ -626,6 +633,7 @@
       if (e.k === 'hit') { const el = $(e.s === me ? 'myLife' : 'oppLife'); if (el) { Painted.hit(el.getBoundingClientRect()); Scene.hit(el.getBoundingClientRect()); } }
       switch (e.k) {
         case 'turn': addLog('Turn ' + e.n + ': ' + who(e.s), 't'); if (e.s === me && !rep) toast('Your turn', 'big'); UI.atk.clear(); break;
+        case 'trade': addLog(who(e.s) + (e.s === me ? ' trade' : ' trades') + ' a spare land for a new card'); break;
         case 'land': addLog(who(e.s) + (e.s === me ? ' play ' : ' plays ') + CARDS[e.c].n); break;
         case 'deploy': UI.names[e.u] = e.c; addLog(who(e.s) + (e.s === me ? ' deploy ' : ' deploys ') + CARDS[e.c].n); break;
         case 'cast': addLog(who(e.s) + (e.s === me ? ' cast ' : ' casts ') + CARDS[e.c].n + (e.u ? ' on ' + nm(e.u) : '')); break;
@@ -693,6 +701,7 @@
       const e = S.canPlay(g, me, ref);
       if (e) note = e === 'not enough supply' ? 'Not enough supply: needs ' + c.c + ' ' + S.SUPPLY[c.f] + ' (you have ' + S.readyLands(g, me, c.f) + ' ready).' : e[0].toUpperCase() + e.slice(1) + '.';
       acts = `<button class="btn ok" id="pvPlay" ${e ? 'disabled' : ''}>${c.t === 'Land' ? 'Play land' : 'Play'}</button>`;
+      if (tradable(ref)) { acts += '<button class="btn ok" id="pvTrade">Trade for a new card</button>'; note = 'A spare land can be traded for a new card, once a turn.'; }
     } else if (kind === 'unit' && u) {
       note = (u.ready ? 'Ready' : 'Exhausted') + (u.sick ? ', just arrived' : '') + (u.dmg ? ', ' + u.dmg + ' damage' : '') + (u.own !== (S.findUnit(g, u.u).s) ? ', taken over' : '');
     }
@@ -701,6 +710,7 @@
     $('pv').classList.add('on');
     $('pvClose').onclick = closePv;
     const pp = $('pvPlay'); if (pp) pp.onclick = () => playFromHand(ref);
+    const pt = $('pvTrade'); if (pt) pt.onclick = () => doAct({ t: 'x', i: ref });
   }
   $('pv').addEventListener('click', e => { if (e.target === $('pv')) closePv(); });
   function playFromHand(i) {
@@ -826,6 +836,7 @@
     } else if (d.kind === 'hand') {
       if (!side) return;                                   // back to the hand: cancel
       const id = g.p[me].hand[d.id], c = CARDS[id], why = S.canPlay(g, me, d.id);
+      if (why && tradable(d.id)) { doAct({ t: 'x', i: d.id }); return; }
       if (why) { toast(why[0].toUpperCase() + why.slice(1), 'bad'); return; }
       if (S.needsTarget(c) && target != null && S.targetsFor(g, me, c, false).some(t => t.u === target)) doAct({ t: 'p', i: d.id, tg: { u: target } });
       else playFromHand(d.id);
@@ -875,6 +886,7 @@
   // ---------- help and log ----------
   $('helpTx').innerHTML = `<h3>Goal</h3><p>Bring the opponent from 20 life to 0, or let them run out of cards.</p>
     <h3>Your turn</h3><p>1. You draw a card. 2. Play one land: each land pays 1 for your cards, every turn. 3. Play units and actions. 4. Attack, then tap <b>End turn</b>. <b>Reset</b> takes back the whole turn.</p>
+    <p>With ${S.TRADE_AT} lands on the table you can trade a spare land for a new card, once a turn: drag it onto the table or tap it.</p>
     <h3>Attack</h3><p>Drag units up to the enemy, or tap them and then <b>Attack</b>. A new unit waits one turn. Who attacks cannot block in the enemy\u2019s turn.</p>
     <h3>Block</h3><p>Drag a unit onto a red attacker. One blocker for each attacker. What is not blocked costs you life.</p>
     <h3>Numbers</h3><p>3/4 means attack 3, defence 4. Damage stays; at 0 defence the unit is lost.</p>
@@ -887,7 +899,10 @@
 
   // ---------- game lifecycle ----------
   function start() {
-    g = S.newGame({ difficulty, decks: [myDeck, myDeck === 'SE' ? 'CD' : 'SE'] }); me = 0; resetUi(); liveG = null; rep = null; saver.clear();
+    // the very first match of a new player is on easy
+    const gentle = !store(PFX + 'difficulty') && !board.length && hints.what === 'new';
+    g = S.newGame({ difficulty: gentle ? 'easy' : difficulty, decks: [myDeck, S.DECK_SIDE[myDeck] === 'SE' ? 'CD' : 'SE'] });
+    if (gentle) setTimeout(() => toast('Your first match is on easy. Settings, Game changes the level.'), 600); me = 0; resetUi(); liveG = null; rep = null; saver.clear();
     hints.what = hints.what === 'new' ? 'on' : 'off'; if (hints.what === 'on') hints.seen = {}; hintNow = null; saveHints();      // hints belong to one match only
     GameUI.endClose(); setPause('end', false); drain(); render(); backToTable();
   }
@@ -916,7 +931,7 @@
   }
   function renderBoard(meId, el) {
     GameUI.list(el, board.slice().sort((a, b) => b.score - a.score).slice(0, 20), { me: meId, heading: 'Best 20 on this device', watch: startReplay, canWatch: r => !!S.decodeReplay(r.code),
-      detail: r => (r.won ? 'won' : 'lost') + ', ' + r.turns + ' turns, ' + (r.deck === 'CD' ? 'Dragon' : 'Samurai') + ', ' + (r.diff || 'normal') + ', ' + fmtT(r.t) });
+      detail: r => (r.won ? 'won' : 'lost') + ', ' + r.turns + ' turns, ' + (S.DECK_NAMES[r.deck] || 'Samurai') + ', ' + (r.diff || 'normal') + ', ' + fmtT(r.t) });
   }
 
   // ---------- save and continue: the save is the replay code, and the code names its rules (K3) ----------
@@ -997,14 +1012,14 @@
     assetSheet: true,
     video: { label: 'Theme', def: 'future', hint: 'Future samurai: plasma katana at night. Samurai: a Sengoku battlefield. Oil painting: oil paintings and a war table. Retro: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-', calm: true,
-    replayHint: 'Paste a replay code (SK3.…)',
+    replayHint: 'Paste a replay code (SK4.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',
     quitKeepsGame: true, onQuit: saver.now, beforeWipe: () => saver.stop(),
     sound: { test: lv => GameAudio.test(theme === 'future' ? 'f_blow' : 'blow', lv) }, onSaved: () => drawMute(),
     rows: [
       { id: 'name', type: 'text', label: 'Leaderboard name', max: 12, def: 'Shogun', clean: cleanName, get: () => pname, set: v => { pname = cleanName(v) || 'Shogun'; store(PFX + 'name', pname); } },
       { id: 'deck', type: 'seg', label: 'Your deck', hint: 'Applies to the next game. The computer plays the other deck.', def: 'SE',
-        options: [{ v: 'SE', l: 'Samurai' }, { v: 'CD', l: 'Dragon' }], get: () => myDeck, set: v => { myDeck = v === 'CD' ? 'CD' : 'SE'; store(PFX + 'deck', myDeck); } },
+        options: Object.keys(S.DECK_NAMES).map(v => ({ v, l: S.DECK_NAMES[v] })), get: () => myDeck, set: v => { myDeck = S.DECK_SIDE[v] ? v : 'SE'; store(PFX + 'deck', myDeck); } },
       { id: 'diff', type: 'seg', label: 'Difficulty (computer skill)', hint: 'Applies to the next game. Easy plays at random, Normal by simple rules, Hard plans its turns ahead. No one cheats. Scores are tagged with it: x0.6, x1, x1.4.', def: 'normal',
         options: ['easy', 'normal', 'hard'].map(k => ({ v: k, l: k })), get: () => difficulty, set: v => { difficulty = v; store(PFX + 'difficulty', v); } },
       { id: 'hints', type: 'seg', label: 'Hints', hint: 'Short hints in one match: they switch themselves off after it.', def: 'off',

@@ -39,7 +39,9 @@ Bring the opponent from 20 life to 0, or make them unable to draw.
 | Code of Bushido: your units get +1/+1 until end of turn | 2 | | | Propaganda: take control of an enemy unit with cost 3 or less until end of turn, ready it | 3 | |
 | Air Strike: 3 damage to a unit | 3 | | | Artillery Barrage: 2 damage to every unit without Air (yours too) | 4 | |
 
-Each deck: 16 lands, 6 unit types x3, 2 actions x3 (40 cards).
+Each deck: 16 lands, 6 unit types x3, 2 actions x3 (40 cards). Each side has a second deck (Settings, Game): *Samurai, sky* drops the tanks for one more gunship, railgun and fighter; *Dragon, iron* drops the jets for one more tank, arsenal and colossus.
+
+**Spare lands:** with six lands on the table, a land in the hand can be traded for a new card, once a turn.
 
 ## Computer opponent
 Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks). Hard thinks its turn through: for each possible move it plays the match on a few turns, ten times, and takes the move that did best on average. In these trials all hidden cards are dealt at random from the two deck lists, so it knows no more than a person at the table. No level sees your hand or gets extra cards. Scores are multiplied by 0.6, 1 or 1.4.
@@ -47,7 +49,7 @@ Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks
 ## Score, leaderboard, replays
 Score = 10 per damage dealt (max 200) + for a win 500, 20 per life left and 15 per turn under 30, times the difficulty factor. The best 20 games are kept on your device with a replay code. Paste a code under Settings > Replay, or tap the play button in the leaderboard. A running game is saved all the time (**Continue**).
 
-Rules 3 (code `SK3`) brought the new starting hand and the planning hard level. Matches and codes of rules 2 (`SK2`) still work: they go on under the rules they were started with.
+Rules 4 (code `SK4`) brought the trade of spare lands and the second decks. Rules 3 (code `SK3`) brought the new starting hand and the planning hard level. Matches and codes of rules 2 (`SK2`) still work: they go on under the rules they were started with.
 
 ## Sound
 Cards, blows, turns and the end of a match have sounds, made in the browser without files. The loudspeaker button switches them off, Settings > Audio sets the volume.

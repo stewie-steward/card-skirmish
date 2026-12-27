@@ -5,9 +5,11 @@
 (function (root) {
   'use strict';
   // Two sets of rules live side by side: a match keeps the rules it was started with, in its save and in its replay code.
+  // rules 4: from the sixth land on, a land in the hand can be traded once a turn for a new card; two more decks.
   // rules 3: every first hand may be changed once and the new hand has the land share of its deck; the hard computer plans ahead.
-  const RULES = 3, VERSION = 'rules ' + RULES, CODE = 'SK' + RULES, DT = 0.1;
+  const RULES = 4, VERSION = 'rules ' + RULES, CODE = 'SK' + RULES, DT = 0.1;
   const rulesOf = g => g.rules || 2;      // rules 2 matches have no such field, so their state stays the same to the last bit
+  const TRADE_AT = 6;             // rules 4: with this many lands on the table a spare land can be traded
   const PACE = 7;                 // ticks between two computer actions (0.7 s)
   const LIFE = 20, HAND = 7;
 
@@ -63,6 +65,12 @@
     DECKS[f] = [];
     Object.keys(CARDS).filter(id => CARDS[id].f === f).forEach(id => { for (let i = 0; i < CARDS[id].q; i++) DECKS[f].push(id); });
   }
+  // rules 4: a second deck for each side, three cards different from the first
+  const DECK_SIDE = { SE: 'SE', CD: 'CD', SA: 'SE', CA: 'CD' };
+  const DECK_NAMES = { SE: 'Samurai', CD: 'Dragon', SA: 'Samurai, sky', CA: 'Dragon, iron' };
+  function variant(base, out, ins) { const d = DECKS[base].filter(id => id !== out); for (const id of ins) d.push(id); return d; }
+  DECKS.SA = variant('SE', 'SE-04', ['SE-03', 'SE-05', 'SE-06']);
+  DECKS.CA = variant('CD', 'CD-03', ['CD-04', 'CD-05', 'CD-06']);
   const DIFFS = { easy: 0.6, normal: 1, hard: 1.4 };
   const has = (c, k) => c.kw.indexOf(k) >= 0;
 
@@ -105,13 +113,14 @@
     const decks = opts.decks || (opts.deck === 'CD' ? ['CD', 'SE'] : ['SE', 'CD']);
     const diff = opts.difficulty || 'normal';
     const ai = opts.ai || [null, diff];
-    const old = opts.rules === 2;
-    const g = { v: old ? 'rules 2' : VERSION, seed, rs: seed, tick: 0, turn: 0, cur: -1, phase: 'mull', decks, diff, ai, p: [], uid: 1, log: [], ev: [], evn: 0, over: false, winner: -1,
+    const rules = opts.rules >= 2 && opts.rules <= RULES ? opts.rules : RULES, old = rules === 2;
+    const g = { v: 'rules ' + rules, seed, rs: seed, tick: 0, turn: 0, cur: -1, phase: 'mull', decks, diff, ai, p: [], uid: 1, log: [], ev: [], evn: 0, over: false, winner: -1,
       first: 0, landPlayed: false, attacked: false, noAtk: false, combat: null, aiAt: PACE, ts: [0, 0], opts: { decks, diff, ai, start: opts.start == null ? -1 : opts.start } };
-    if (!old) g.rules = RULES;
+    if (!old) g.rules = rules;
+    if (rules >= 4) g.traded = false;
     g.first = opts.start != null && opts.start >= 0 ? opts.start : rint(g, 2);
     for (let s = 0; s < 2; s++) {
-      const p = { f: decks[s], life: LIFE, deck: shuffle(g, DECKS[decks[s]].slice()), hand: [], lands: [], units: [], grave: [], mull: 0, dealt: 0 };
+      const p = { f: DECK_SIDE[decks[s]], life: LIFE, deck: shuffle(g, DECKS[decks[s]].slice()), hand: [], lands: [], units: [], grave: [], mull: 0, dealt: 0 };
       for (let i = 0; i < HAND; i++) p.hand.push(p.deck.pop());
       g.p.push(p);
     }
@@ -142,6 +151,7 @@
   function startTurn(g, s) {
     const p = g.p[s];
     g.turn++; g.ts[s]++; g.cur = s; g.phase = 'main';
+    if (rulesOf(g) >= 4) g.traded = false;
     g.landPlayed = false; g.attacked = false; g.noAtk = false; g.combat = null;
     for (const l of p.lands) l.ready = true;
     for (const u of p.units) { u.ready = true; u.sick = false; }
@@ -196,6 +206,15 @@
         if (g.phase !== 'main') return 'not now';
         if (g.landPlayed) return 'one land per turn';
         const c = p.hand[a.i]; if (!c || CARDS[c].t !== 'Land') return 'not a land';
+        return null;
+      }
+      case 'x': {
+        if (rulesOf(g) < 4) return 'unknown action';
+        if (g.phase !== 'main') return 'not now';
+        if (p.lands.length < TRADE_AT) return 'needs ' + TRADE_AT + ' lands on the table';
+        if (g.traded) return 'one trade per turn';
+        const c = p.hand[a.i]; if (!c || CARDS[c].t !== 'Land') return 'not a land';
+        if (!p.deck.length) return 'no card left to draw';
         return null;
       }
       case 'p': {
@@ -260,6 +279,10 @@
       case 'l': {
         const c = p.hand.splice(a.i, 1)[0];
         p.lands.push({ u: g.uid++, c, ready: true }); g.landPlayed = true; ev(g, { k: 'land', s, c });
+        break;
+      }
+      case 'x': {
+        const c = p.hand.splice(a.i, 1)[0]; g.traded = true; p.hand.push(p.deck.pop()); p.deck.unshift(c); ev(g, { k: 'trade', s, c }); ev(g, { k: 'draw', s });
         break;
       }
       case 'p': {
@@ -502,6 +525,10 @@
       const i = me.hand.findIndex(c => CARDS[c].t === 'Land');
       if (i >= 0) return { t: 'l', i };
     }
+    if (rulesOf(g) >= 4 && !g.traded && me.lands.length >= TRADE_AT && me.deck.length) {
+      const i = me.hand.findIndex(c => CARDS[c].t === 'Land');
+      if (i >= 0) return { t: 'x', i };
+    }
     const hand = me.hand.map((c, i) => ({ c, i, card: CARDS[c] })).filter(h => h.card.t !== 'Land' && readyLands(g, s, h.card.f) >= h.card.c);
     const enemy = op.units;
     const attackers = me.units.filter(u => canAttack(g, u));
@@ -570,7 +597,7 @@
     const u = x => ({ u: x.u, c: x.c, own: x.own, ready: x.ready, sick: x.sick, dmg: x.dmg, ba: x.ba, bd: x.bd });
     const p = q => ({ f: q.f, life: q.life, deck: q.deck.slice(), hand: q.hand.slice(), lands: q.lands.map(l => ({ u: l.u, c: l.c, ready: l.ready })), units: q.units.map(u), grave: [], mull: q.mull, dealt: 0 });
     return { v: g.v, rules: g.rules, seed: 0, rs: 1, tick: 0, turn: g.turn, cur: g.cur, phase: g.phase, decks: g.decks, diff: g.diff, ai: ['normal', 'normal'], p: [p(g.p[0]), p(g.p[1])], uid: g.uid, log: [], ev: [], evn: 0, over: g.over, winner: g.winner,
-      first: g.first, landPlayed: g.landPlayed, attacked: g.attacked, noAtk: g.noAtk, combat: g.combat ? { ids: g.combat.ids.slice() } : null, aiAt: 0, ts: g.ts.slice(), opts: g.opts };
+      first: g.first, traded: g.traded, landPlayed: g.landPlayed, attacked: g.attacked, noAtk: g.noAtk, combat: g.combat ? { ids: g.combat.ids.slice() } : null, aiAt: 0, ts: g.ts.slice(), opts: g.opts };
   }
   function deal(g, s, seed) {                  // hidden cards at random: sorted first, so that the real order can have no influence
     const c = tableCopy(g), r = mulberry32(seed), sort = a => a.sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
@@ -629,7 +656,7 @@
       return bestOf(g, s, c) || c[0];
     }
     const plain = aiMain(g, s, 'normal');
-    if (plain.t === 'l') return plain;
+    if (plain.t === 'l' || plain.t === 'x') return plain;
     const c = [plain], pre = !g.attacked && !g.noAtk, got = {};
     if (pre) { for (const a of attackSets(g, s, 4)) c.push(a); c.push({ t: 'n' }); }
     me.hand.forEach((id, i) => {
@@ -687,6 +714,7 @@
     switch (a.t) {
       case 'm': return 'M' + (a.r ? 1 : 0);
       case 'l': return 'L' + a.i;
+      case 'x': return 'X' + a.i;
       case 'p': return 'P' + a.i + (a.tg ? '@' + tgTok(a.tg) : '');
       case 's': return 'S' + a.u + '@' + tgTok(a.tg);
       case 'a': return 'A' + a.ids.join('+');
@@ -702,6 +730,7 @@
     switch (k) {
       case 'M': return r === '0' || r === '1' ? { t: 'm', r: +r } : null;
       case 'L': return num.test(r) ? { t: 'l', i: +r } : null;
+      case 'X': return num.test(r) ? { t: 'x', i: +r } : null;
       case 'P': { const m = /^(\d+)(?:@(p|u\d+))?$/.exec(r); return m ? { t: 'p', i: +m[1], tg: tokTg(m[2]) } : null; }
       case 'S': { const m = /^(\d+)@(p|u\d+)$/.exec(r); return m ? { t: 's', u: +m[1], tg: tokTg(m[2]) } : null; }
       case 'A': return /^\d+(\+\d+)*$/.test(r) ? { t: 'a', ids: r.split('+').map(Number) } : null;
@@ -726,12 +755,12 @@
       const sib = { CS: ['conquering-settlers', 'Conquering Settlers'], ST: ['col-strat', 'Col Strat'], SC: ['castle-storm', 'Castle Storm'], CU: ['cultivation-secrets', 'Cultivation Secrets'] }[pre[1]];
       return sib ? { err: 'This is a ' + sib[1] + ' code. Open it in that game.', href: '../' + sib[0] + '/', hrefText: 'Open ' + sib[1] } : { err: 'Unknown replay code.' };
     }
-    if (pre[0] !== CODE + '.' && pre[0] !== 'SK2.') return { err: 'This code is from an older rules version (' + pre[1] + pre[2] + '); it cannot be replayed with ' + VERSION + '.' };
+    if (!(+pre[2] >= 2 && +pre[2] <= RULES)) return { err: 'This code is from an older rules version (' + pre[1] + pre[2] + '); it cannot be replayed with ' + VERSION + '.' };
     const f = code.split('.');
     if (f.length !== 8) return { err: 'The code is damaged (wrong number of parts).' };
     try {
       const seed = parseInt(f[1], 36), decks = [f[2].slice(0, 2), f[2].slice(2, 4)];
-      if (!isFinite(seed) || !FACTIONS[decks[0]] || !FACTIONS[decks[1]] || f[2].length !== 4) return { err: 'The code is damaged (deck or seed).' };
+      if (!isFinite(seed) || !DECK_SIDE[decks[0]] || !DECK_SIDE[decks[1]] || f[2].length !== 4) return { err: 'The code is damaged (deck or seed).' };
       const lv = { e: 'easy', n: 'normal', h: 'hard' }, ai = [lv[f[3][0]] || null, lv[f[3][1]] || null];
       if (f[3].length !== 2) return { err: 'The code is damaged (players).' };
       const start = f[4] === 'r' ? -1 : +f[4];
@@ -777,7 +806,7 @@
     return null;
   }
 
-  const api = { RULES, VERSION, CODE, rulesOf, THINK, handLands, DT, PACE, LIFE, CARDS, DECKS, FACTIONS, SUPPLY, DIFFS, newGame, tick, act, apply, check, score, hash, mulberry32, encodeReplay, decodeReplay, decodeReplayWhy, newReplay, replayTick, resume,
+  const api = { RULES, VERSION, CODE, TRADE_AT, DECK_SIDE, DECK_NAMES, rulesOf, THINK, handLands, DT, PACE, LIFE, CARDS, DECKS, FACTIONS, SUPPLY, DIFFS, newGame, tick, act, apply, check, score, hash, mulberry32, encodeReplay, decodeReplay, decodeReplayWhy, newReplay, replayTick, resume,
     actor, targetsFor, needsTarget, canPlay, canAttack, canBlock, readyLands, findUnit, uA, uD, secs, humanSlot, has, aiAction };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sim = api;
 })(typeof self !== 'undefined' ? self : this);
