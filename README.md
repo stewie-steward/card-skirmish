@@ -61,3 +61,13 @@ To look at the pictures without playing: `index.html?demo` shows every card, fig
 
 ## Art
 Retro: the unit pictures are original concept renders; land and action pictures are drawn in code (`art.js`). Oil painting, Samurai and Future samurai use original renders in `assets/` (`scene.js` fits the painted battlefield to the screen and draws light, weather and effects).
+
+## Development
+
+This repository is a mirror: the game is developed elsewhere and published here as full source, so changes made directly here are not kept.
+
+No build step: serve the folder and open it (`python3 -m http.server`). Tests run with Node:
+
+```sh
+node test/rules.js
+```
