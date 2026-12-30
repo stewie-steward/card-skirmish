@@ -43,6 +43,15 @@ Each deck: 16 lands, 6 unit types x3, 2 actions x3 (40 cards). Each side has a s
 
 **Spare lands:** with six lands on the table, a land in the hand can be traded for a new card, once a turn.
 
+## Multiplayer
+Two players against each other, each on their own device, when the game is opened from a play hub. Each picks a deck; who starts is drawn at random. The page shows the match from your side.
+
+- 90 seconds for a turn, 30 seconds for the first hand and for blocks. The last 20 seconds are shown. When the time is up the hand is kept, nothing blocks and the turn ends.
+- Nothing can be taken back, so there is no Reset. Ending a turn with moves left, or blocking nothing, asks for a second tap.
+- Leaving the match (menu button) gives it to the other player.
+- The other hand is never shown during the match. What travels over the network is only lightly scrambled: this keeps honest players honest and is no protection against someone who digs into the code.
+- A match is not saved and does not count for the leaderboard.
+
 ## Computer opponent
 Easy plays at random. Normal plays by simple rules (trades, safe attacks, blocks). Hard thinks its turn through: for each possible move it plays the match on a few turns, ten times, and takes the move that did best on average. In these trials all hidden cards are dealt at random from the two deck lists, so it knows no more than a person at the table. No level sees your hand or gets extra cards. Scores are multiplied by 0.6, 1 or 1.4.
 
@@ -55,7 +64,7 @@ Rules 4 (code `SK4`) brought the trade of spare lands and the second decks. Rule
 Cards, blows, turns and the end of a match have sounds, made in the browser without files. The loudspeaker button switches them off, Settings > Audio sets the volume.
 
 ## Run it yourself
-Plain files, no build step: open `index.html` through any static web server. Rules live in `sim.js` and run in node: `node test/rules.js`, `node test/balance.js`.
+Plain files, no build step: open `index.html` through any static web server. Rules live in `sim.js` and run in node: `node test/rules.js`, `node test/match.js`, `node test/balance.js`.
 
 To look at the pictures without playing: `index.html?demo` shows every card, figure, icon and effect, `index.html?demo=scene` one fixed moment of a match (`&theme=future`, `samurai`, `painted` or `classic`).
 
@@ -70,4 +79,5 @@ No build step: serve the folder and open it (`python3 -m http.server`). Tests ru
 
 ```sh
 node test/rules.js
+node test/match.js
 ```

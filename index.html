@@ -337,6 +337,19 @@
   body.scene .card.tok.sick::after { z-index:2; top:auto; bottom:2px; left:0; }
   body.scene .card.tok .pair { z-index:3; top:14px; }
   body.scene .ghost.tok .art img.fg { filter:drop-shadow(0 8px 6px rgba(0,0,0,.6)); }
+  /* a match between two players */
+  #mpov { z-index:12; }
+  .lands .myname { flex:none; max-width:28vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+  #mpov .rows { width:100%; max-width:340px; }
+  #mpov .rows div { display:flex; justify-content:space-between; gap:14px; padding:4px 0; font-size:13px; text-align:right; }
+  #mpov .rows span:first-child { color:var(--muted); text-align:left; flex:none; }
+  #mpov .rows span:last-child { min-width:0; }
+  #mpov .btn { max-width:100%; }
+  #mpnote { display:none; position:fixed; z-index:13; left:8px; right:8px; margin:auto; width:fit-content; max-width:92vw; top:calc(env(safe-area-inset-top) + 56px); padding:8px 12px; font-size:12px; text-align:center; background:var(--panel); box-shadow:inset 0 0 0 1.5px var(--line); pointer-events:none; }
+  #clk { display:none; position:fixed; z-index:11; left:50%; transform:translateX(-50%); top:calc(env(safe-area-inset-top) + 4px); padding:3px 10px; font-weight:900; font-size:15px; white-space:nowrap; background:#06222a; color:var(--text); box-shadow:inset 0 0 0 1.5px var(--line); pointer-events:none; }
+  #clk.mine { background:#5a1414; color:#fff; box-shadow:inset 0 0 0 2px #ff6a6a; }
+  body.match #pvActs .btn.ok, body.match #bar .btn.sure { touch-action:manipulation; }
+  body.match #bar .btn.sure { color:#201400; background:#f2cf6b; }
 </style>
 </head>
 <body>
@@ -369,10 +382,14 @@
 <div class="ov" id="help"><h1>How to play</h1><div id="helpTx"></div><button class="btn" id="helpClose">Close</button></div>
 <div class="ov" id="logov"><h1>Log</h1><div id="logbox"></div><button class="btn" id="logClose">Close</button></div>
 
+<div class="ov" id="mpov" role="alertdialog"><h1 id="mpT"></h1><p id="mpP"></p><div class="rows" id="mpS"></div><div class="acts"><button class="btn ok" id="mpB1"></button><button class="btn" id="mpB2"></button></div></div>
+<div id="mpnote" role="status"></div>
+<div id="clk"></div>
+
 <script src="ui.js?7"></script>
 <script src="audio.js?2"></script>
 <script src="sounds.js?1"></script>
-<script src="sim.js?4"></script>
+<script src="sim.js?5"></script>
 <script src="art.js"></script>
 <script src="paint.js?2"></script>
 <script src="painted.js"></script>
@@ -400,6 +417,14 @@
   let g = null, liveG = null, rep = null, acc = 0, last = 0, paused = { menu: true, hidden: false, end: false };
   const UI = { pv: null, mode: null, atk: new Set(), blk: { cur: null, pairs: [] }, lastEv: 0, log: [], names: {}, rects: {}, mulled: false };
   let me = 0;
+  // a match from the play hub (?mp=<match id>); MPC holds it, null against the computer
+  const MPID = DEMO === null ? query.get('mp') : null;
+  let MPC = null;
+  const seated = () => !MPC || MPC.st.you >= 0;                     // false: watching only, no hand is shown
+  const isMe = s => s === me && seated();
+  const pl = s => (MPC ? MPC.names[s] : 'Opponent');                  // the name of the other side
+  const catching = () => !!(MPC && MPC.drv && (!MPC.drv.ready || MPC.drv.backlog() > 30));   // reading up after joining again
+  if (MPID) document.body.classList.add('match');
   const isPaused = () => paused.menu || paused.hidden || paused.end;
   const setPause = (k, v) => { paused[k] = v; };
   const fx = [];
@@ -410,7 +435,7 @@
   let quiet = false;                             // a match that is rebuilt or a turn that is taken back makes no noise
   const GUNS = { 'SE-01': 1, 'SE-03': 1, 'SE-04': 1, 'SE-05': 1, 'SE-06': 1, 'CD-01': 1, 'CD-03': 1, 'CD-04': 1, 'CD-05': 1 };
   function hear(e) {
-    if (quiet) return;
+    if (quiet || catching()) return;
     const wait = (n, o, s) => (s > .03 ? setTimeout(() => play(n, o), s * 1000) : play(n, o)), mine = e.s === me;
     switch (e.k) {
       case 'turn': play(mine ? 'turn' : 'foe'); break;
@@ -447,7 +472,7 @@
     end: ['Dark cards cost more than you have now. End your turn, you get a new card every turn.', '']
   };
   function hintFor() {
-    if (hints.what !== 'on' || !humanActs() || UI.mode) return null;
+    if (MPID || hints.what !== 'on' || !humanActs() || UI.mode) return null;
     if (g.phase === 'block') return hints.seen.block ? null : 'block';
     if (g.phase !== 'main') return null;
     const o = options(), can = t => g.p[me].hand.some((id, i) => CARDS[id].t === t && !S.canPlay(g, me, i));
@@ -458,7 +483,7 @@
   function renderHint() {
     const k = hintFor();
     if (hintNow && hintNow !== k && !UI.mode && !hints.seen[hintNow]) { hints.seen[hintNow] = 1; saveHints(); }     // its moment is over: it does not come back
-    const fresh = hintNow !== k; hintNow = k; $('hint').classList.toggle('on', !!k); document.body.classList.toggle('hints', hints.what === 'on' && !!g && !rep);
+    const fresh = hintNow !== k; hintNow = k; $('hint').classList.toggle('on', !!k); document.body.classList.toggle('hints', hints.what === 'on' && !!g && !rep && !MPID);
     if (!k) return;
     $('hint').firstChild.textContent = HINTS[k][0];
     const el = HINTS[k][1] && document.querySelector(HINTS[k][1]); if (!el) return;
@@ -504,7 +529,7 @@
 
   // ---------- rendering ----------
   const rectOf = uid => { const el = document.querySelector('[data-u="' + uid + '"]'); return el ? el.getBoundingClientRect() : UI.rects[uid]; };
-  function humanActs() { return g && !rep && !g.over && S.actor(g) === me; }
+  function humanActs() { return g && !rep && !g.over && seated() && S.actor(g) === me; }
   function render() {
     if (!g) { $('hint').classList.remove('on'); $('hand').innerHTML = ''; $('meRow').innerHTML = ''; $('oppRow').innerHTML = ''; Scene.layout(null); return; }
     const you = g.p[me], foe = g.p[1 - me], myTurn = humanActs() && g.phase === 'main', blocking = humanActs() && g.phase === 'block';
@@ -512,17 +537,18 @@
     document.body.classList.toggle('aim', !!(UI.mode && UI.mode.face));
     // top bar: whose turn and what is still possible
     const open = options(), mine = g.cur === me;
-    const turnTxt = g.over ? 'Game over' : g.phase === 'mull' ? 'Mulligan' : (mine ? 'Your turn' : 'Opponent\u2019s turn');
+    const turnTxt = g.over ? 'Game over' : g.phase === 'mull' ? 'Mulligan' : (isMe(g.cur) ? 'Your turn' : MPC ? esc(pl(g.cur)) + '\u2019s turn' : 'Opponent\u2019s turn');
     const step = (label, on) => `<i class="${on ? 'on' : ''}">${label}</i>`;
     $('turnInfo').innerHTML = `<b>${turnTxt}</b><span class="tn"> <span class="dot">&middot; </span>turn ${Math.max(1, g.ts[0] + g.ts[1])}</span><div class="steps">${step('Land', open.land)}${step('Play', open.play)}${step('Attack', open.attack)}</div>`;
-    const aiName = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[g.ai[1 - me]] || '';
-    $('oppInfo').innerHTML = `<span class="life ${inMode && UI.mode.face ? 'tg' : ''}" id="oppLife" ${inMode && UI.mode.face ? 'data-face="1"' : ''}>&#9829; ${Math.max(0, foe.life)}</span><b>${S.FACTIONS[foe.f]}</b><span><i class="dl">${aiName} &middot; </i>hand ${foe.hand.length} &middot; deck ${foe.deck.length}</span>`;
+    const aiName = MPC ? '' : { easy: 'Easy', normal: 'Normal', hard: 'Hard' }[g.ai[1 - me]] || '';
+    $('oppInfo').innerHTML = `<span class="life ${inMode && UI.mode.face ? 'tg' : ''}" id="oppLife" ${inMode && UI.mode.face ? 'data-face="1"' : ''}>&#9829; ${Math.max(0, foe.life)}</span><b>${MPC ? esc(pl(1 - me)) : S.FACTIONS[foe.f]}</b><span><i class="dl">${MPC ? S.FACTIONS[foe.f] : aiName} &middot; </i>hand ${foe.hand.length} &middot; deck ${foe.deck.length}</span>`;
     // lands
     const landRow = (p, mine) => {
       const cards = p.lands.map(l => `<span class="ld f-${p.f} ${l.ready ? '' : 'ex'}"><span class="li">${pic(l.c)}</span><span class="ls">${Art.symbol(p.f, 15)}</span></span>`).join('');
       const rdy = p.lands.filter(l => l.ready).length;
       const lb = mine ? '<span class="lifebox"><span class="life" id="myLife">&#9829; ' + Math.max(0, p.life) + '</span></span>' : '';
-      return lb + `<span class="lscroll">${cards}</span><span class="cnt">supply ${rdy}/${p.lands.length}${mine ? '<br>deck ' + p.deck.length : ''}</span>`;
+      const who = mine && MPC ? '<b class="myname">' + esc(MPC.names[me]) + '</b>' : '';
+      return lb + who + `<span class="lscroll">${cards}</span><span class="cnt">supply ${rdy}/${p.lands.length}${mine ? '<br>deck ' + p.deck.length : ''}</span>`;
     };
     $('oppLands').innerHTML = landRow(foe, false); $('meLands').innerHTML = landRow(you, true);
     // units
@@ -547,12 +573,12 @@
     row($('oppRow'), foe.units, false); row($('meRow'), you.units, true);
     // hand
     let hs = '';
-    you.hand.forEach((id, i) => {
+    if (seated()) you.hand.forEach((id, i) => {
       const c = CARDS[id]; let cls = 'hand';
       if (myTurn) { const e = S.canPlay(g, me, i); cls += e && !tradable(i) ? ' dim' : ' play'; }
       hs = cardHTML(id, cls, `data-h="${i}" data-t="${c.t}"`) + hs;   // newest first: drawn cards appear on the left
     });
-    $('hand').innerHTML = hs || '<span class="none">no cards in hand</span>';
+    $('hand').innerHTML = hs || '<span class="none">' + (seated() ? 'no cards in hand' : 'watching ' + esc(pl(me)) + ': ' + you.hand.length + ' cards in hand') + '</span>';
     $('hand').style.setProperty('--n', you.hand.length || 1); $('hand').classList.toggle('many', you.hand.length > 5);
     if (you.hand.length > (UI.handSize || 0)) $('hand').scrollLeft = 0;
     UI.handSize = you.hand.length;
@@ -585,37 +611,38 @@
     const you = g.p[me];
     if (rep) { bar.innerHTML = ''; $('bar').style.display = 'none'; $('rbar').style.display = 'flex'; setStatus(g.over ? 'Replay finished' : (S.actor(g) === me ? 'Replay: your move' : 'Replay: opponent'), false); return; }
     $('bar').style.display = 'flex'; $('rbar').style.display = 'none';
-    if (g.over) { setStatus(g.winner === me ? 'You won' : 'You lost', g.winner !== me); bar.innerHTML = ''; return; }
-    const reset = `<button class="btn info" data-bar="reset" aria-label="Reset the turn" ${canReset() ? '' : 'disabled'}>&#8634;<span> Reset</span></button>`;
+    if (g.over) { setStatus(!seated() ? pl(g.winner) + ' won' : g.winner === me ? 'You won' : 'You lost', g.winner !== me); bar.innerHTML = ''; return; }
+    const reset = MPC ? '' : `<button class="btn info" data-bar="reset" aria-label="Reset the turn" ${canReset() ? '' : 'disabled'}>&#8634;<span> Reset</span></button>`;
     let end = '<button class="btn ok end" data-bar="end" disabled>End turn</button>';
     if (UI.mode) {
       setStatus(UI.mode.text, false);
       h = `<span class="info">${esc(UI.mode.hint || 'Tap a glowing target.')}</span>` + (UI.mode.skip ? '<button class="btn" data-bar="skip">No target</button>' : '') + '<button class="btn" data-bar="cancel">Cancel</button>';
     } else if (blocking) {
       const n = g.combat.ids.length;
-      setStatus(`Opponent attacks with ${n} unit${n > 1 ? 's' : ''}: choose blockers`, true);
+      setStatus(`${pl(g.cur)} attacks with ${n} unit${n > 1 ? 's' : ''}: choose blockers`, true);
       h = '<span class="info">Drag your unit onto an attacker (red). One blocker per attacker.</span>';
-      end = `<button class="btn ok end glow" data-bar="block">${UI.blk.pairs.length ? 'Block (' + UI.blk.pairs.length + ')' : 'No blocks'}</button>`;
+      end = UI.sure === 'block' ? '<button class="btn end sure" data-bar="block">Sure? No blocks</button>' : `<button class="btn ok end glow" data-bar="block">${UI.blk.pairs.length ? 'Block (' + UI.blk.pairs.length + ')' : 'No blocks'}</button>`;
     } else if (myTurn) {
       const o = options(), sel = UI.atk.size, done = !o.land && !o.play && !o.attack && !o.snipe;
       setStatus(done ? 'Nothing left to do: end your turn' : o.attack ? 'Drag cards to play, units upwards to attack' : 'Your turn', false);
       h = '<span class="info"></span>' + reset +
         (o.attack ? '<button class="btn" data-bar="all">All</button>' : '') +
         (o.attack ? `<button class="btn go" data-bar="attack" ${sel ? '' : 'disabled'}>Attack${sel ? ' (' + sel + ')' : ''}</button>` : '');
-      end = `<button class="btn ok end ${done ? 'glow' : ''}" data-bar="end">End turn</button>`;
+      end = UI.sure === 'end' ? '<button class="btn end sure" data-bar="end">Sure? End</button>' : `<button class="btn ok end ${done ? 'glow' : ''}" data-bar="end">End turn</button>`;
     } else {
-      setStatus(g.phase === 'mull' ? (S.actor(g) === me ? 'Decide on your starting hand' : 'Opponent is deciding...') : g.phase === 'block' ? 'Opponent chooses blockers...' : 'Opponent\u2019s turn...', false);
+      const a = S.actor(g);
+      setStatus(g.phase === 'mull' ? (isMe(a) ? 'Decide on your starting hand' : pl(a) + ' is deciding...') : g.phase === 'block' ? pl(a) + ' chooses blockers...' : pl(g.cur) + '\u2019s turn...', false);
       h = '<span class="info"></span>' + (g.cur === me ? reset : '');
     }
     bar.innerHTML = h + end;
   }
   function updMull() {
-    const on = g && !rep && g.phase === 'mull' && S.actor(g) === me && !g.over;
+    const on = g && !rep && g.phase === 'mull' && seated() && S.actor(g) === me && !g.over && !(MPC && (MPC.waiting || catching()));
     $('mull').classList.toggle('on', !!on);
     if (on) {
       const hand = g.p[me].hand; let n = 0; for (const c of hand) if (CARDS[c].t === 'Land') n++;
       const w = S.handLands(g, me), odd = n < w || n > w + 1;
-      $('mullHint').textContent = hints.what === 'on' ? 'Bring the enemy from 20 life to 0. Lands pay for your cards: ' + w + ' or ' + (w + 1) + ' of them make a good start.' : '';
+      $('mullHint').textContent = MPC ? (g.first === me ? 'You start.' : pl(g.first) + ' starts.') : hints.what === 'on' ? 'Bring the enemy from 20 life to 0. Lands pay for your cards: ' + w + ' or ' + (w + 1) + ' of them make a good start.' : '';
       $('mullTx').textContent = `${n} land${n === 1 ? '' : 's'} in ${hand.length} cards. ` + (S.rulesOf(g) < 3 ? 'With 0, 1, 6 or 7 lands you may draw a fresh 7, once.' : `You may change the hand once. The new hand has ${w} or ${w + 1} lands.`);
       $('mKeep').classList.toggle('glow', !odd); $('mRedraw').classList.toggle('glow', odd);
       $('mullHand').innerHTML = hand.map(id => cardHTML(id, '', '')).join('');
@@ -623,7 +650,7 @@
   }
 
   // ---------- events: log and effects ----------
-  const who = s => s === me ? 'You' : 'Opponent';
+  const who = s => isMe(s) ? 'You' : pl(s);
   const nm = uid => { const c = UI.names[uid]; return c ? CARDS[c].n : 'a unit'; };
   function addLog(t, cls) { UI.log.push({ t, cls }); if (UI.log.length > 120) UI.log.shift(); }
   function floatAt(r, text, col) { if (r) fx.push({ x: r.left + r.width / 2, y: r.top + r.height / 3, text, col, t0: performance.now() + (r.wait || 0) * 1000, dur: 1100 }); }
@@ -632,28 +659,30 @@
     for (const e of g.ev) {
       if (e.q <= UI.lastEv) continue;
       UI.lastEv = e.q;
-      Painted.event(e, u => rectOf(u));
-      if (e.k === 'hit') { const el = $(e.s === me ? 'myLife' : 'oppLife'); if (el) { Painted.hit(el.getBoundingClientRect()); Scene.hit(el.getBoundingClientRect()); } }
+      const silent = catching(), foe = MPC && !silent && !isMe(e.s);     // silent: only the log and the names are built up
+      if (!silent) Painted.event(e, u => rectOf(u));
+      if (e.k === 'hit' && !silent) { const el = $(e.s === me ? 'myLife' : 'oppLife'); if (el) { Painted.hit(el.getBoundingClientRect()); Scene.hit(el.getBoundingClientRect()); } }
       switch (e.k) {
-        case 'turn': addLog('Turn ' + e.n + ': ' + who(e.s), 't'); if (e.s === me && !rep) toast('Your turn', 'big'); UI.atk.clear(); break;
-        case 'trade': addLog(who(e.s) + (e.s === me ? ' trade' : ' trades') + ' a spare land for a new card'); break;
-        case 'land': addLog(who(e.s) + (e.s === me ? ' play ' : ' plays ') + CARDS[e.c].n); break;
-        case 'deploy': UI.names[e.u] = e.c; addLog(who(e.s) + (e.s === me ? ' deploy ' : ' deploys ') + CARDS[e.c].n); break;
-        case 'cast': addLog(who(e.s) + (e.s === me ? ' cast ' : ' casts ') + CARDS[e.c].n + (e.u ? ' on ' + nm(e.u) : '')); break;
+        case 'turn': addLog('Turn ' + e.n + ': ' + who(e.s), 't'); if (isMe(e.s) && !rep && !silent) toast('Your turn', 'big'); UI.atk.clear(); break;
+        case 'trade': addLog(who(e.s) + (isMe(e.s) ? ' trade' : ' trades') + ' a spare land for a new card'); break;
+        case 'land': addLog(who(e.s) + (isMe(e.s) ? ' play ' : ' plays ') + CARDS[e.c].n); break;
+        case 'deploy': UI.names[e.u] = e.c; if (foe) toast(who(e.s) + ' deploys ' + CARDS[e.c].n); addLog(who(e.s) + (isMe(e.s) ? ' deploy ' : ' deploys ') + CARDS[e.c].n); break;
+        case 'cast': if (foe) toast(who(e.s) + ' casts ' + CARDS[e.c].n + (e.u ? ' on ' + nm(e.u) : ''), 'big'); addLog(who(e.s) + (isMe(e.s) ? ' cast ' : ' casts ') + CARDS[e.c].n + (e.u ? ' on ' + nm(e.u) : '')); break;
         case 'trigger': addLog(CARDS[e.c].n + ' deals 2 damage to ' + nm(e.u)); break;
-        case 'steal': addLog(who(e.s) + (e.s === me ? ' take control of ' : ' takes control of ') + nm(e.u)); break;
-        case 'return': addLog(nm(e.u) + ' returns to ' + who(e.s).toLowerCase()); break;
-        case 'snipe': addLog(who(e.s) + (e.s === me ? ' snipe with ' : ' snipes with ') + nm(e.u)); break;
-        case 'attack': addLog(who(e.s) + (e.s === me ? ' attack with ' : ' attacks with ') + e.ids.map(nm).join(', ')); break;
+        case 'steal': addLog(who(e.s) + (isMe(e.s) ? ' take control of ' : ' takes control of ') + nm(e.u)); break;
+        case 'return': addLog(nm(e.u) + ' returns to ' + (isMe(e.s) ? 'you' : who(e.s))); break;
+        case 'snipe': addLog(who(e.s) + (isMe(e.s) ? ' snipe with ' : ' snipes with ') + nm(e.u)); break;
+        case 'attack': addLog(who(e.s) + (isMe(e.s) ? ' attack with ' : ' attacks with ') + e.ids.map(nm).join(', ')); break;
         case 'block': if (e.pairs.length) addLog('Blocks: ' + e.pairs.map(p => nm(p[0]) + ' on ' + nm(p[1])).join(', ')); else addLog('No blocks'); break;
-        case 'dmg': { const r = Scene.blow(e.u) || rectOf(e.u); floatAt(r, '-' + e.n, '#ff8a80'); break; }
-        case 'hit': { addLog(who(e.s) + ' ' + (e.s === me ? 'take' : 'takes') + ' ' + e.n + ' damage'); floatAt($(e.s === me ? 'myLife' : 'oppLife') && $(e.s === me ? 'myLife' : 'oppLife').getBoundingClientRect(), '-' + e.n, '#ff5a5a'); const l = $(e.s === me ? 'myLife' : 'oppLife'); if (l) { l.classList.add('flash'); setTimeout(() => l.classList.remove('flash'), 400); } break; }
-        case 'die': addLog(CARDS[e.c].n + ' is destroyed'); if (!Scene.on()) floatAt(UI.rects[e.u], 'x', '#fff'); break;
-        case 'mull': addLog(who(e.s) + (e.s === me ? (e.r ? ' draw a new hand' : ' keep the hand') : e.r ? ' draws a new hand' : ' keeps the hand')); break;
-        case 'win': addLog(e.s === me ? 'You win!' : 'You lose.', 't'); break;
+        case 'dmg': { if (silent) break; const r = Scene.blow(e.u) || rectOf(e.u); floatAt(r, '-' + e.n, '#ff8a80'); break; }
+        case 'hit': { addLog(who(e.s) + ' ' + (isMe(e.s) ? 'take' : 'takes') + ' ' + e.n + ' damage'); if (!silent) floatAt($(e.s === me ? 'myLife' : 'oppLife') && $(e.s === me ? 'myLife' : 'oppLife').getBoundingClientRect(), '-' + e.n, '#ff5a5a'); const l = $(e.s === me ? 'myLife' : 'oppLife'); if (l && !silent) { l.classList.add('flash'); setTimeout(() => l.classList.remove('flash'), 400); } break; }
+        case 'die': addLog(CARDS[e.c].n + ' is destroyed'); if (!Scene.on() && !silent) floatAt(UI.rects[e.u], 'x', '#fff'); break;
+        case 'mull': addLog(who(e.s) + (isMe(e.s) ? (e.r ? ' draw a new hand' : ' keep the hand') : e.r ? ' draws a new hand' : ' keeps the hand')); break;
+        case 'timeout': { const t = (isMe(e.s) ? 'Your time is up' : who(e.s) + ' ran out of time') + (e.what === 'mull' ? ': hand kept' : e.what === 'block' ? ': no blocks' : ': turn over'); addLog(t); if (!silent) toast(t); break; }
+        case 'win': addLog(!seated() ? pl(e.s) + ' wins.' : e.s === me ? 'You win!' : 'You lose.', 't'); break;
       }
       if (e.k === 'deploy') UI.names[e.u] = e.c;
-      Scene.event(e, u => rectOf(u), u => (UI.names[u] ? CARDS[UI.names[u]].f : null), u => UI.names[u], s => $(s === me ? 'oppLife' : 'myLife'));
+      if (!silent) Scene.event(e, u => rectOf(u), u => (UI.names[u] ? CARDS[UI.names[u]].f : null), u => UI.names[u], s => $(s === me ? 'oppLife' : 'myLife'));
       hear(e);
     }
   }
@@ -679,6 +708,7 @@
   let snap = null;
   const copyGame = x => JSON.parse(JSON.stringify(x, (k, v) => k === 'row' ? undefined : v));
   function doAct(a) {
+    if (MPC) return mpSend(a);
     const keep = g.cur === me && g.phase === 'main' && (!snap || snap.turn !== g.turn) ? { turn: g.turn, s: copyGame(g), log: UI.log.length } : null;
     const err = S.act(g, a, me);
     if (err) { toast(err[0].toUpperCase() + err.slice(1), 'bad'); return false; }
@@ -712,8 +742,10 @@
     $('pvActs').innerHTML = acts + '<button class="btn" id="pvClose">Close</button>';
     $('pv').classList.add('on');
     $('pvClose').onclick = closePv;
-    const pp = $('pvPlay'); if (pp) pp.onclick = () => playFromHand(ref);
-    const pt = $('pvTrade'); if (pt) pt.onclick = () => doAct({ t: 'x', i: ref });
+    // in a match nothing can be taken back: the second tap of a double tap must not play the card
+    const opened = performance.now(), early = () => MPC && performance.now() - opened < 400;
+    const pp = $('pvPlay'); if (pp) pp.onclick = () => { if (!early()) playFromHand(ref); };
+    const pt = $('pvTrade'); if (pt) pt.onclick = () => { if (!early()) doAct({ t: 'x', i: ref }); };
   }
   $('pv').addEventListener('click', e => { if (e.target === $('pv')) closePv(); });
   function playFromHand(i) {
@@ -767,13 +799,21 @@
     if (!S.canBlock(b.u, at.u)) { toast('Only Air and Anti-air units can block that attacker', 'bad'); return; }
     UI.blk.pairs = UI.blk.pairs.filter(p => p[0] !== blocker && p[1] !== attacker); UI.blk.pairs.push([blocker, attacker]); UI.blk.cur = null; play('pick'); render();
   }
+  // in a match, ending the turn with moves left or blocking nothing wants a second tap
+  let sureAt = 0, sureT = 0;
+  function sure(k) {
+    if (!MPC) return true;
+    const now = performance.now();
+    if (UI.sure === k) { if (now - sureAt < 400) return false; UI.sure = null; return true; }
+    UI.sure = k; sureAt = now; clearTimeout(sureT); sureT = setTimeout(() => { UI.sure = null; render(); }, 3000); render(); return false;
+  }
   function onBar(k) {
     if (k === 'cancel') { UI.mode = null; render(); }
     else if (k === 'skip') { if (UI.mode && UI.mode.kind === 'play') doAct({ t: 'p', i: UI.mode.i }); }
-    else if (k === 'end') { doAct({ t: 'e' }); }
+    else if (k === 'end') { const o = options(); if ((o.land || o.play || o.attack || o.snipe) && !sure('end')) return; doAct({ t: 'e' }); }
     else if (k === 'attack') { if (UI.atk.size) doAct({ t: 'a', ids: Array.from(UI.atk) }); }
     else if (k === 'all') { for (const u of g.p[me].units) if (S.canAttack(g, u)) UI.atk.add(u.u); play('pick'); render(); }
-    else if (k === 'block') { doAct({ t: 'b', pairs: UI.blk.pairs.map(p => p.slice()) }); }
+    else if (k === 'block') { if (!UI.blk.pairs.length && !sure('block')) return; doAct({ t: 'b', pairs: UI.blk.pairs.map(p => p.slice()) }); }
     else if (k === 'reset') resetTurn();
   }
   // ---------- drag and drop (in addition to tapping) ----------
@@ -851,7 +891,7 @@
       UI.atk.add(d.id);
       // every unit that can attack has been dragged in: no button needed
       const can = g.p[me].units.filter(u => S.canAttack(g, u));
-      if (can.every(u => UI.atk.has(u.u))) doAct({ t: 'a', ids: Array.from(UI.atk) }); else render();
+      if (!MPC && can.every(u => UI.atk.has(u.u))) doAct({ t: 'a', ids: Array.from(UI.atk) }); else render();
     } else if (UI.atk.delete(d.id)) render();
   }
   document.addEventListener('pointerdown', dragStart);
@@ -895,6 +935,8 @@
     <h3>Numbers</h3><p>3/4 means attack 3, defence 4. Damage stays; at 0 defence the unit is lost.</p>
     <h3>Words on units</h3><p><b>Air</b>: only Air or Anti-air can block it. <b>Charge</b>: attacks at once. <b>Snipe</b>: 1 damage to a unit or the opponent instead of attacking. <b>Deploy</b>: happens when the unit arrives.</p>
     <p>Hold any card to read it.</p>`;
+  if (MPID) $('helpTx').innerHTML = $('helpTx').innerHTML.replace(/ <b>Reset<\/b> takes back the whole turn\./, '') +
+    '<h3>Against another player</h3><p>Nothing can be taken back. You have 90 seconds for a turn and 30 seconds for your first hand and for blocks; the last 20 seconds are shown. When the time is up, the hand is kept, nothing blocks and the turn ends. Leaving the match gives it to the other player.</p>';
   $('helpBtn').onclick = () => $('help').classList.add('on');
   $('helpClose').onclick = () => $('help').classList.remove('on');
   function openLog() { $('logbox').innerHTML = UI.log.map(l => `<div class="${l.cls || ''}">${esc(l.t)}</div>`).join('') || '<div>Nothing yet.</div>'; $('logov').classList.add('on'); const b = $('logbox'); b.scrollTop = b.scrollHeight; }
@@ -914,7 +956,7 @@
   let ending = false;
   function checkEnd() { if (g && g.over && !rep && !ending) { ending = true; setTimeout(() => { ending = false; showEnd(); }, Scene.on() ? 900 : 500); } }
   function showEnd() {
-    if (!g || !g.over || rep || GameUI.endOpen()) return;
+    if (MPC || !g || !g.over || rep || GameUI.endOpen()) return;
     const won = g.winner === me, sc = S.score(g), best = sc > 0 && !board.some(r => r !== g.row && r.score >= sc), code = S.encodeReplay(g, pname), t = S.secs(g);
     if (!g.row) { g.row = { id: Date.now(), name: pname, score: sc, t: Math.round(t), diff: g.diff, code, won, turns: g.ts[me], life: Math.max(0, g.p[me].life), deck: g.decks[me] }; board.push(g.row); saveBoard(); }
     saver.clear(); hints.what = hints.what === 'new' ? 'new' : 'off'; saveHints();
@@ -938,7 +980,8 @@
   }
 
   // ---------- save and continue: the save is the replay code, and the code names its rules (K3) ----------
-  const saver = GameUI.autosave(PFX + 'save', () => { if (DEMO !== null) return null; const m = rep ? liveG : g; return m && !m.over ? JSON.stringify({ v: m.v, code: S.encodeReplay(m, pname), diff: m.diff }) : null; });
+  // a match is never saved and leaves the saved game against the computer alone
+  const saver = MPID ? { now() {}, clear() {}, stop() {}, read: () => null } : GameUI.autosave(PFX + 'save', () => { if (DEMO !== null) return null; const m = rep ? liveG : g; return m && !m.over ? JSON.stringify({ v: m.v, code: S.encodeReplay(m, pname), diff: m.diff }) : null; });
   function loadSave() {
     try { const o = JSON.parse(saver.read() || 'null'); return (o && S.decodeReplay(o.code)) || null; } catch (e) { return null; }
   }
@@ -966,12 +1009,157 @@
   for (const b of document.querySelectorAll('#rbar .sp')) b.onclick = () => { if (!rep) return; rep.speed = +b.dataset.s; for (const o of document.querySelectorAll('#rbar .sp')) o.classList.toggle('on', o === b); };
   $('rExit').onclick = exitReplay;
 
+  // ---------- multiplayer: a match started from the play hub (?mp=<match id>) ----------
+  // Every client runs the same rules; the server only orders the inputs (lockstep, mp.v1.js). Nothing
+  // here changes `g` except the driver (inputs that came back, ticks).
+  function mpOverlay(title, text, o) {
+    o = o || {};
+    $('mpT').textContent = title; $('mpP').textContent = text || '';
+    $('mpS').innerHTML = (o.rows || []).map(r => '<div><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>').join('');
+    for (const [id, d] of [['mpB1', o.b1], ['mpB2', o.b2]]) { const b = $(id); b.style.display = d ? '' : 'none'; if (d) { b.textContent = d[0]; b.onclick = d[1]; } }
+    $('mpov').classList.add('on');
+  }
+  const mpHide = () => $('mpov').classList.remove('on');
+  let noteT = 0;
+  function mpNote(txt, ms) { const n = $('mpnote'); n.textContent = txt; n.style.display = txt ? 'block' : 'none'; clearTimeout(noteT); if (txt && ms) noteT = setTimeout(() => { n.style.display = 'none'; }, ms); }
+  function toHub() { if (MPC && MPC.mp) MPC.mp.backToHub(); else location.href = '../'; }
+  function loadScript(src) { return new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('cannot load ' + src)); document.head.appendChild(el); }); }
+
+  function mpSend(a) {
+    if (!humanActs() || MPC.waiting || catching()) return false;
+    const now = performance.now();
+    if (MPC.pending && now - MPC.pending < 4000) return false;      // one move at a time: the hand positions change with it
+    const err = S.check(g, a, me);
+    if (err) { toast(err[0].toUpperCase() + err.slice(1), 'bad'); return false; }
+    MPC.pending = now; UI.mode = null; UI.sure = null; closePv();
+    // the other side shall be able to follow: a move waits the pause the computer makes between two of its own
+    if (g.tick < g.aiAt) MPC.held = a; else if (!mpPost(a)) return false;
+    render(); return true;
+  }
+  function mpPost(a) {
+    if (MPC.mp.input(S.packMove(g, a, me, ++MPC.k))) return true;
+    MPC.pending = 0; toast('No connection', 'bad'); return false;
+  }
+  function mpHeld() {
+    if (!MPC.held || g.tick < g.aiAt) return;
+    const a = MPC.held; MPC.held = null;
+    if (humanActs() && !S.check(g, a, me)) { MPC.pending = performance.now(); mpPost(a); } else MPC.pending = 0;
+  }
+  // an input came back from the server (mine or theirs)
+  function mpApply(slot, d) {
+    const turn = g.turn, err = S.matchInput(g, d, slot);
+    if (slot !== MPC.st.you) return;
+    MPC.pending = 0; MPC.dirty = true;
+    if (err) { if (!catching() && !g.over) toast('That move came too late', 'bad'); return; }
+    const chosen = g.turn === turn && g.phase === 'main' ? Array.from(UI.atk) : [];
+    UI.mode = null; UI.blk = { cur: null, pairs: [] }; closePv(); UI.atk.clear();
+    if (!g.attacked && g.cur === me) for (const id of chosen) { const f = S.findUnit(g, id); if (f && f.s === me && S.canAttack(g, f.u)) UI.atk.add(id); }
+  }
+  // the clock or the other player moved on: forget what was chosen for a decision that is gone
+  function mpSync() {
+    const key = g.turn + ' ' + g.phase + ' ' + S.actor(g);
+    if (key === MPC.key) return;
+    MPC.key = key; UI.sure = null;
+    if (MPC.held) { MPC.held = null; MPC.pending = 0; }
+    if (humanActs() && g.phase === 'block') { UI.mode = null; UI.atk.clear(); closePv(); dragStop(); }
+    if (!humanActs()) { UI.mode = null; UI.atk.clear(); UI.blk = { cur: null, pairs: [] }; dragStop(); if (UI.pv && UI.pv.kind === 'hand') closePv(); }
+  }
+  function mpClock() {
+    const el = $('clk'), a = g && !MPC.waiting && !catching() ? S.actor(g) : -1, left = a < 0 ? 0 : S.timeLeft(g);
+    const on = a >= 0 && left <= 200;
+    el.style.display = on ? 'block' : 'none';
+    if (!on) return;
+    const t = (isMe(a) ? 'Your time ' : pl(a) + ' ') + fmtT(Math.ceil(left * S.DT));
+    if (el.textContent !== t) el.textContent = t;
+    el.classList.toggle('mine', isMe(a));
+  }
+
+  // the surrender is an input like any other; before the start the server keeps it for the first turn
+  const mpGiveUp = () => MPC.mp.input(S.packMove(g, { t: 'q' }, me, ++MPC.k));
+  function mpMenu() {                       // the menu button during a match: there is no pause, only leaving
+    if (!MPC || (g && g.over)) return;
+    if (!seated()) return toHub();
+    const back = () => { MPC.askLeave = false; if (MPC.waiting) mpWaiting(); else mpHide(); };
+    MPC.askLeave = true;
+    mpOverlay('Leave the match?', 'Leaving gives the game to ' + pl(1 - me) + '. The match goes on while you read this.', { b1: ['Keep playing', back], b2: ['Give up and leave', () => {
+      if (!mpGiveUp() || MPC.waiting) return toHub();
+      MPC.askLeave = false; mpOverlay('Leaving...', 'Waiting for the result.', { b2: ['Back to hub', toHub] });
+    }] });
+  }
+  function mpWaiting() {
+    const other = seated() ? pl(1 - me) : 'the players';
+    mpOverlay('Waiting for ' + other, seated() ? 'You play against ' + other + '. The match starts as soon as both pages are open.' : 'The match starts in a moment.', { b2: seated() ? ['Leave the match', mpMenu] : ['Back to hub', toHub] });
+  }
+  // the match is decided: report it once, then the end screen
+  function mpCheckEnd() {
+    if (!g.over || MPC.shownEnd) return;
+    MPC.shownEnd = true; MPC.askLeave = false;
+    const w = g.winner, lose = 1 - w, game = g;
+    if (seated()) MPC.mp.end({ winner: w });         // both report the same result, the server keeps the first
+    UI.mode = null; UI.atk.clear(); closePv(); dragStop();
+    const how = g.quit === lose ? (isMe(lose) ? 'You gave up.' : pl(lose) + ' gave up.') : g.p[lose].life <= 0 ? (isMe(lose) ? 'You have no life left.' : pl(lose) + ' has no life left.') : (isMe(lose) ? 'You ran out of cards.' : pl(lose) + ' ran out of cards.');
+    const names = s => g.p[s].hand.map(id => CARDS[id].n).join(', ') || 'none';
+    const rows = [0, 1].map(i => i ? 1 - me : me).map(s => [(isMe(s) ? 'Your' : pl(s) + '\u2019s') + ' life', String(Math.max(0, g.p[s].life))]);
+    rows.push([(seated() ? pl(1 - me) + ' still held' : pl(1 - me) + ' held'), names(1 - me)]);
+    setTimeout(() => { if (g === game) mpOverlay(!seated() ? pl(w) + ' wins' : w === me ? 'Victory' : 'Defeat', how, { rows, b2: ['Back to hub', toHub] }); }, $('mpov').classList.contains('on') ? 0 : 1200);
+  }
+  async function mpStart(mid) {
+    const fail = (title, text) => mpOverlay(title, text, { b1: ['Back to hub', () => { location.href = '../'; }], b2: ['Single player', () => { location.href = location.pathname; }] });
+    mpOverlay('Connecting...', '');
+    try { await loadScript('../mp.v1.js'); } catch (e) { return fail('Multiplayer is not available here', 'It works when the game is opened from the play hub.'); }
+    const mp = new MP.Client();
+    let st = null;
+    const over = () => !!(g && g.over);
+    mp.on('close', () => { if (!over()) mpNote('Connection lost, reconnecting...'); });
+    mp.on('reconnected', () => mpNote('Connected again', 2500));
+    mp.on('shutdown', () => mpNote('The server is restarting, the match will end.'));
+    mp.on('replaced', () => mpOverlay('Open in another tab', 'This match is open in another tab or window.', { b1: ['Back to hub', () => { location.href = '../'; }] }));
+    mp.on('match.presence', m => { if (MPC && m.slot !== MPC.st.you && !over()) mpNote(pl(m.slot) + (m.online ? ' is back' : ' lost the connection, the clock goes on'), 3500); });
+    mp.on('match.start', () => { if (!MPC || !MPC.waiting) return; MPC.waiting = false; MPC.dirty = true; if (!MPC.askLeave) mpHide(); });
+    mp.on('match.ended', m => {     // the rules end a match themselves; this is for a match the server closes on its own
+      setTimeout(() => { if (MPC && !MPC.shownEnd && !over()) mpOverlay('Match over', m.result && m.result.abandoned ? 'The match was abandoned.' : 'The match has ended.', { b2: ['Back to hub', toHub] }); }, 5000);
+    });
+    mp.on('desync', () => mpNote('The two games went out of step. Please start a new match.'));
+    mp.on('error', e => { if (e.ref === 'match.input' && MPC) { MPC.pending = 0; mpNote(e.msg || e.code, 2500); } });
+    try { await mp.connect(); st = await mp.joinMatch(mid); } catch (e) { return fail('Cannot join the match', String(e.message || e) === 'cannot connect' ? 'The server cannot be reached.' : (e.message || 'The match is no longer there.')); }
+    MPC = { mp, st, drv: null, names: [], waiting: !st.started, askLeave: false, shownEnd: false, pending: 0, held: null, dirty: true, key: '', k: Math.floor(Math.random() * 1e9) };
+    MPC.drv = mp.driver({
+      ticksPerTurn: Math.round(0.1 / S.DT), hashEvery: 50,
+      init(s) {                                   // also after joining again: built anew from the log
+        MPC.st = s; me = s.you === 1 ? 1 : 0;
+        const seat = i => (s.players || []).find(p => p && p.slot === i) || {};
+        MPC.names = [0, 1].map(i => String(seat(i).name || 'Player ' + (i + 1)).slice(0, 16));
+        const decks = [0, 1].map(i => { const d = (seat(i).pick || {}).deck; return Object.prototype.hasOwnProperty.call(S.DECK_SIDE, d) ? d : (i ? 'CD' : 'SE'); });
+        const ai = [0, 1].map(i => (['easy', 'normal', 'hard'].indexOf(seat(i).bot) >= 0 ? seat(i).bot : null));
+        g = S.newGame({ mp: true, seed: s.seed, decks, ai });
+        resetUi(); UI.sure = null; MPC.pending = 0; MPC.shownEnd = false; MPC.dirty = true; MPC.key = ''; lastDrawn = -1; fx.length = 0; $('toast').innerHTML = '';
+        MPC.waiting = !s.started; MPC.held = null;
+        if (!MPC.askLeave) { if (MPC.waiting) mpWaiting(); else mpHide(); }
+      },
+      applyInput: mpApply,
+      tick() { S.tick(g); if (catching()) drain(); },
+      hash() { return String(S.hash(g)); },
+      onDesync: () => {}
+    });
+    render();
+  }
+  function mpFrame(ms) {
+    if (!MPC || !MPC.drv || !g) return;
+    MPC.drv.pump(Math.min(1000, ms));      // real time: a slow phone must still keep up with the server
+    mpClock();
+    if (catching()) return;
+    mpHeld();
+    if (g.evn === lastDrawn && !MPC.dirty) return;
+    lastDrawn = g.evn; MPC.dirty = false; mpSync(); drain(); render(); mpCheckEnd();
+  }
+
   // ---------- loop ----------
   let lastDrawn = -1;
   function frame(ts) {
     document.body.classList.toggle('calm', GameUI.calm());
-    const dt = Math.min(0.25, (ts - (last || ts)) / 1000); last = ts;
-    if (g && !isPaused()) {
+    const ms = ts - (last || ts), dt = Math.min(0.25, ms / 1000); last = ts;
+    if (MPID) mpFrame(ms);                    // a match never pauses
+    else if (g && !isPaused()) {
       if (rep) {
         if (rep.playing && !g.over) {
           acc += dt * rep.speed; let n = 0;
@@ -994,10 +1182,16 @@
     drawFx(ts);
     GameUI.raf(frame);
   }
-  window.__game = () => g; window.__sim = S; window.__ui = UI; window.__render = render;
-  window.__step = ms => { const n = Math.round(ms / 1000 / S.DT); for (let i = 0; i < n && g && !g.over; i++) rep ? S.replayTick(rep.r) : S.tick(g); drain(); render(); checkEnd(); };
-  window.__act = a => { const e = S.act(g, a, me); drain(); render(); checkEnd(); return e; };
-  window.__start = start; window.__restore = () => { const rp = loadSave(); return rp ? restore(rp) : null; };
+  if (MPID) {
+    // for tests: only what this side may see (the other hand and both decks stay counts)
+    window.__game = () => g && { turn: g.turn, phase: g.phase, cur: g.cur, first: g.first, over: g.over, winner: g.winner, me, left: S.timeLeft(g), hash: S.hash(g), backlog: MPC && MPC.drv ? MPC.drv.backlog() : 0, pending: !!(MPC && MPC.pending),
+      p: g.p.map((p, i) => ({ life: p.life, hand: isMe(i) ? p.hand.slice() : p.hand.length, deck: p.deck.length, lands: p.lands.length, units: p.units.map(u => ({ u: u.u, c: u.c, ready: u.ready, sick: u.sick })) })) };
+  } else {
+    window.__game = () => g; window.__sim = S; window.__ui = UI; window.__render = render;
+    window.__step = ms => { const n = Math.round(ms / 1000 / S.DT); for (let i = 0; i < n && g && !g.over; i++) rep ? S.replayTick(rep.r) : S.tick(g); drain(); render(); checkEnd(); };
+    window.__act = a => { const e = S.act(g, a, me); drain(); render(); checkEnd(); return e; };
+    window.__start = start; window.__restore = () => { const rp = loadSave(); return rp ? restore(rp) : null; };
+  }
 
   // ---------- menu ----------
   // Art style (render only): painted (default), the two samurai looks (scene.js) or classic (the flat cards).
@@ -1014,6 +1208,7 @@
   if (DEMO === null) GameUI.init({
     assetSheet: true,
     video: { label: 'Theme', def: 'future', hint: 'Future samurai: plasma katana at night. Samurai: a Sengoku battlefield. Oil painting: oil paintings and a war table. Retro: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
+    multiplayer: true,
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-', calm: true,
     replayHint: 'Paste a replay code (SK4.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',
@@ -1046,10 +1241,10 @@
   }, { passive: false });
   for (const n of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(n, ev => ev.preventDefault());
   document.addEventListener('dblclick', ev => ev.preventDefault());
-  document.getElementById('gear').onclick = () => { if (rep) return; GameUI.open('main'); };
+  document.getElementById('gear').onclick = () => { if (MPID) return MPC ? mpMenu() : toHub(); if (rep) return; GameUI.open('main'); };
   if (DEMO === null) {
     applyTheme(); drawMute();
-    GameUI.open('main');
+    if (MPID) mpStart(MPID); else GameUI.open('main');   // from the hub straight into the match
     GameUI.raf(frame);
   } else {
     quiet = true; theme = STYLES[query.get('theme')] ? query.get('theme') : 'future';   // only shown, never stored

@@ -12,6 +12,9 @@
   const TRADE_AT = 6;             // rules 4: with this many lands on the table a spare land can be traded
   const PACE = 7;                 // ticks between two computer actions (0.7 s)
   const LIFE = 20, HAND = 7;
+  // only in a multiplayer match (g.mp): the turn clock, in ticks
+  const TURN_TICKS = 900, DECIDE_TICKS = 300;     // 90 s for a turn; 30 s for the first hand and for blocks
+  const AFTER_BLOCK = 100;                        // after a block the attacker has at least 10 s left
 
   function mulberry32(a) {
     return function () {
@@ -118,6 +121,8 @@
       first: 0, landPlayed: false, attacked: false, noAtk: false, combat: null, aiAt: PACE, ts: [0, 0], opts: { decks, diff, ai, start: opts.start == null ? -1 : opts.start } };
     if (!old) g.rules = rules;
     if (rules >= 4) g.traded = false;
+    // tl: what is left of the running turn (it stands still during a block), dl: what is left to decide a first hand or a block
+    if (opts.mp) { g.mp = true; g.tl = TURN_TICKS; g.dl = DECIDE_TICKS; }
     g.first = opts.start != null && opts.start >= 0 ? opts.start : rint(g, 2);
     for (let s = 0; s < 2; s++) {
       const p = { f: DECK_SIDE[decks[s]], life: LIFE, deck: shuffle(g, DECKS[decks[s]].slice()), hand: [], lands: [], units: [], grave: [], mull: 0, dealt: 0 };
@@ -151,6 +156,7 @@
   function startTurn(g, s) {
     const p = g.p[s];
     g.turn++; g.ts[s]++; g.cur = s; g.phase = 'main';
+    if (g.mp) g.tl = TURN_TICKS;
     if (rulesOf(g) >= 4) g.traded = false;
     g.landPlayed = false; g.attacked = false; g.noAtk = false; g.combat = null;
     for (const l of p.lands) l.ready = true;
@@ -198,6 +204,7 @@
 
   function check(g, a, s) {
     if (g.over) return 'game over';
+    if (g.mp && a.t === 'q') return s === 0 || s === 1 ? null : 'not a player';   // surrender, at any moment
     if (s !== actor(g)) return 'not your decision';
     const p = g.p[s];
     switch (a.t) {
@@ -274,6 +281,7 @@
       case 'm':
         if (a.r) newHand(g, s);
         p.mull = 2; ev(g, { k: 'mull', s, r: a.r ? 1 : 0 });
+        if (g.mp) g.dl = DECIDE_TICKS;
         advanceMull(g);
         break;
       case 'l': {
@@ -319,9 +327,11 @@
         let any = false;                                // no possible blocker: no block step
         for (const b of q.units) if (b.ready) for (const id of a.ids) if (canBlock(b, findUnit(g, id).u)) any = true;
         if (!any) resolveCombat(g, []);
+        else if (g.mp) g.dl = DECIDE_TICKS;
         break;
       }
-      case 'b': resolveCombat(g, a.pairs || []); break;
+      case 'b': resolveCombat(g, a.pairs || []); if (g.mp) g.tl = Math.max(g.tl, AFTER_BLOCK); break;
+      case 'q': g.quit = s; winner(g, opp(s)); break;
       case 'n': g.noAtk = true; break;
       case 'e': endTurn(g, s); break;
     }
@@ -692,6 +702,56 @@
       const err = apply(g, a, s);
       if (err) { apply(g, g.phase === 'block' ? { t: 'b', pairs: [] } : { t: 'e' }, s); }   // safety net: never stall
     }
+    if (g.mp) clock(g);
+  }
+  // nobody can hold up a match: keep the hand, block nothing, end the turn
+  function clock(g) {
+    const s = actor(g); if (s < 0) return;
+    if (g.phase === 'main' ? --g.tl > 0 : --g.dl > 0) return;
+    const what = g.phase;
+    ev(g, { k: 'timeout', s, what });
+    apply(g, what === 'mull' ? { t: 'm', r: 0 } : what === 'block' ? { t: 'b', pairs: [] } : { t: 'e' }, s);
+  }
+  // ticks left for whoever has to decide now (match only)
+  const timeLeft = g => (g.phase === 'main' ? g.tl : g.dl);
+
+  // ---------- match inputs ----------
+  // What goes over the wire is lightly scrambled: a player who looks at the network frames sees no card names and
+  // no positions. This is no protection against someone who reads the source (every client has the seed).
+  function stream(seed, slot, k) { return mulberry32((seed ^ Math.imul(k + 1, 0x9E3779B1) ^ Math.imul(slot + 1, 0x85EBCA6B)) >>> 0); }
+  const PAD = 96;                  // every input has the same length, so that the length says nothing either
+  function wrap(seed, slot, k, text) {
+    const r = stream(seed, slot, k); let out = '';
+    while (text.length % PAD || !text.length) text += ' ';
+    for (let i = 0; i < text.length; i++) out += String.fromCharCode((text.charCodeAt(i) ^ (r() * 256)) & 255);
+    return { k, d: btoa(out) };
+  }
+  function unwrap(seed, slot, m) {
+    try {
+      if (!m || !Number.isInteger(m.k) || typeof m.d !== 'string' || m.d.length > 2000) return null;
+      const r = stream(seed, slot, m.k), bin = atob(m.d); let out = '';
+      for (let i = 0; i < bin.length; i++) out += String.fromCharCode((bin.charCodeAt(i) ^ (r() * 256)) & 255);
+      return out.trimEnd();
+    } catch (e) { return null; }
+  }
+  // "turn;card;move": the turn drops an input that arrives after its turn was over, the card one that
+  // means a hand position which holds another card by now
+  const usesCard = t => t === 'l' || t === 'p' || t === 'x';
+  function packMove(g, a, slot, k) {
+    const card = usesCard(a.t) ? g.p[slot].hand[a.i] : '';
+    return wrap(g.seed, slot, k, g.turn + ';' + (card || '') + ';' + (a.t === 'q' ? 'Q' : encAct(a)));
+  }
+  // the only way a match input reaches the game; returns why it was refused (or null), never throws
+  function matchInput(g, m, slot) {
+    if (!g.mp || (slot !== 0 && slot !== 1)) return 'not a player';
+    const text = unwrap(g.seed, slot, m), f = text === null ? null : /^(\d+);([A-Z]{2}-\d\d)?;([A-Z][^;]*)$/.exec(text);
+    const a = !f ? null : f[3] === 'Q' ? { t: 'q' } : decAct(f[3]);
+    if (!a) return 'unreadable';
+    if (a.t !== 'q') {
+      if (+f[1] !== g.turn) return 'too late';
+      if (usesCard(a.t) && g.p[slot].hand[a.i] !== f[2]) return 'that card has moved';
+    }
+    return apply(g, a, slot);
   }
   function humanSlot(g) { return g.ai[0] ? (g.ai[1] ? 0 : 1) : 0; }
   function score(g) {
@@ -807,6 +867,7 @@
   }
 
   const api = { RULES, VERSION, CODE, TRADE_AT, DECK_SIDE, DECK_NAMES, rulesOf, THINK, handLands, DT, PACE, LIFE, CARDS, DECKS, FACTIONS, SUPPLY, DIFFS, newGame, tick, act, apply, check, score, hash, mulberry32, encodeReplay, decodeReplay, decodeReplayWhy, newReplay, replayTick, resume,
+    TURN_TICKS, DECIDE_TICKS, timeLeft, wrap, unwrap, packMove, matchInput,
     actor, targetsFor, needsTarget, canPlay, canAttack, canBlock, readyLands, findUnit, uA, uD, secs, humanSlot, has, aiAction };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Sim = api;
 })(typeof self !== 'undefined' ? self : this);
