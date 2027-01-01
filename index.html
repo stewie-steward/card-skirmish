@@ -386,7 +386,7 @@
 <div id="mpnote" role="status"></div>
 <div id="clk"></div>
 
-<script src="ui.js?7"></script>
+<script src="ui.js?13"></script>
 <script src="audio.js?2"></script>
 <script src="sounds.js?1"></script>
 <script src="sim.js?5"></script>
@@ -964,7 +964,7 @@
     if (won) rows.push(['Victory', 500], ['Life left (' + Math.max(0, h.life) + ')', Math.max(0, h.life) * 20], ['Speed (' + g.ts[me] + ' turns)', Math.max(0, 30 - g.ts[me]) * 15]);
     rows.push(['Difficulty ' + g.diff, '\u00d7 ' + S.DIFFS[g.diff]], ['Score', sc, 'tot']);
     setPause('end', true);
-    GameUI.end({ title: won ? 'Victory' : 'Defeat', won, text: won ? 'The opposing commander has fallen.' : 'Your forces have been broken.', tip: advice(won, best), rows, code, watch: startReplay, board: el => renderBoard(g.row.id, el), again: () => start(), menu: () => GameUI.open('main') });
+    GameUI.end({ online: { score: sc, filters: { difficulty: g.diff, deck: g.decks[me] } }, title: won ? 'Victory' : 'Defeat', won, text: won ? 'The opposing commander has fallen.' : 'Your forces have been broken.', tip: advice(won, best), rows, code, watch: startReplay, board: el => renderBoard(g.row.id, el), again: () => start(), menu: () => GameUI.open('main') });
   }
   // one line for the next match
   function advice(won, best) {
@@ -1110,9 +1110,9 @@
     const mp = new MP.Client();
     let st = null;
     const over = () => !!(g && g.over);
-    mp.on('close', () => { if (!over()) mpNote('Connection lost, reconnecting...'); });
+    mp.on('close', () => { if (!over()) mpNote(mp.updating ? 'Server is updating, the match continues in a moment' : 'Connection lost, reconnecting...'); });
     mp.on('reconnected', () => mpNote('Connected again', 2500));
-    mp.on('shutdown', () => mpNote('The server is restarting, the match will end.'));
+    mp.on('shutdown', () => mpNote(mp.updating ? 'Server is updating, the match continues in a moment' : 'The server is restarting, the match will end.'));
     mp.on('replaced', () => mpOverlay('Open in another tab', 'This match is open in another tab or window.', { b1: ['Back to hub', () => { location.href = '../'; }] }));
     mp.on('match.presence', m => { if (MPC && m.slot !== MPC.st.you && !over()) mpNote(pl(m.slot) + (m.online ? ' is back' : ' lost the connection, the clock goes on'), 3500); });
     mp.on('match.start', () => { if (!MPC || !MPC.waiting) return; MPC.waiting = false; MPC.dirty = true; if (!MPC.askLeave) mpHide(); });
@@ -1209,6 +1209,10 @@
     assetSheet: true,
     video: { label: 'Theme', def: 'future', hint: 'Future samurai: plasma katana at night. Samurai: a Sengoku battlefield. Oil painting: oil paintings and a war table. Retro: the flat cards.', styles: Object.keys(STYLES).map(k => ({ v: k, l: STYLES[k] })), get: () => theme, set: setTheme },
     multiplayer: true,
+    // behind a play hub with accounts: the saved match follows the player, shared leaderboard (ui.js, account.v1.js)
+    online: { id: 'card-skirmish', version: S.RULES, save: 'cardskirmish-save', board: 'cardskirmish-board',
+      filters: [{ id: 'difficulty', label: 'Difficulty' }, { id: 'deck', label: 'Deck', names: S.DECK_NAMES }], canWatch: code => !!S.decodeReplay(code),
+      detail: e => (e.detail.win ? 'won' : 'lost') + ', ' + e.detail.turns + ' turns, ' + (S.DECK_NAMES[e.filters.deck] || e.filters.deck) + ', ' + e.filters.difficulty },
     title: 'Card Skirmish', version: S.VERSION + ' · card skirmish', keyPrefix: 'cardskirmish-', calm: true,
     replayHint: 'Paste a replay code (SK4.…)',
     restartHint: 'Reloads the app. A running game is saved, leaderboard and settings are kept.',
